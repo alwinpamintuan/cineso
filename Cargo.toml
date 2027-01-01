@@ -1,0 +1,37 @@
+[package]
+name = "cineso"
+version = "0.4.0"
+edition = "2024"
+build = "build.rs"
+
+[dependencies]
+anyhow = "1"
+time = "0.3"
+serde = {version="1",features=["derive"]}
+serde_json = "1"
+tao = "0.34"
+wry = {version="0.53",default-features=false,features=["protocol"]}
+tray-icon = "0.21"
+rfd = "0.15"
+winreg = "0.55"
+windows-sys = {version="0.61",features=["Win32_UI_WindowsAndMessaging","Win32_System_Threading","Win32_Security","Win32_Security_Cryptography","Win32_Foundation","Win32_UI_HiDpi"]}
+if-addrs = "0.14"
+axum = "0.8"
+tokio = {version="1",features=["rt-multi-thread","fs","net","io-util","time","sync","macros"]}
+tokio-util = {version="0.7",features=["io","rt"]}
+rusqlite = {version="0.37",features=["bundled"]}
+notify = "8"
+walkdir = "2"
+regex = "1"
+sha2 = "0.10"
+unicode-normalization = "0.1"
+rand = "0.9"
+percent-encoding = "2"
+url = "2"
+reqwest = {version="0.12",default-features=false,features=["blocking","json","native-tls"]}
+arboard = {version="3",default-features=false}
+[build-dependencies]
+winresource = "0.1"
+[profile.release]
+strip=true
+opt-level=2

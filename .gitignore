@@ -1,0 +1,11 @@
+/target/
+/dist/
+/.local/
+*.log
+*.db
+*.db-*
+*.exe
+*.pdb
+.env
+.vs/
+.idea/

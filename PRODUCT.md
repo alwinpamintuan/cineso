@@ -1,0 +1,23 @@
+# Cineso
+
+## Platform
+
+Windows x64 desktop utility. Cineso is an independent media server that works with Nuvio on the same home network.
+
+## User and job
+
+The owner keeps movies and series on a Windows PC or accessible SMB share and watches them on a TV. They need to find local copies through ordinary movie search, choose a version, and keep the desktop window closed during playback.
+
+## Behavior
+
+Each folder is read-only from the server's perspective. Movies are grouped by title and year. TV shows are grouped by series, season and episode. Multiple folders can contribute versions. The owner can choose the name, order, type, source and sorting of catalog rows. Each file remains a distinct playback choice. Preserve existing private URLs and library identifiers across upgrades wherever possible. Keep the source, matching preference and trusted network address visible and editable.
+
+The app closes to the tray. Launching and sharing at sign-in are independent opt-ins. The app never installs a system service or configures the firewall.
+
+## Inspection and library health
+
+The media scanner checks file headers locally and reuses cached results when size and modification time are unchanged. Keep measured facts distinct from filename hints. Each external subtitle belongs to one stream. Smart rows filter the browsing catalog and leave the choice of versions intact. The library health view supports explicit comparisons, matching and file inspection. Media files remain read-only.
+
+## Stack
+
+Rust application with Windows notification area controls, an embedded desktop WebView2 interface, SQLite metadata storage and a private HTTP add-on. No external UI server or JavaScript runtime installation is required.
