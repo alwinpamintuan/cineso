@@ -41,6 +41,12 @@ impl App {
             })
             .collect::<Vec<_>>();
         json!({
+            "personal":data.private.values().flat_map(|lib|lib.movies.iter()).map(|m|{
+                let mut row=json!(m);
+                row["meta"]=m.detail();
+                row
+            }).collect::<Vec<_>>(),
+            "rendering":self.reel.as_ref().map(|pair|&pair.0),
             "config":self.s.public(),"ips":self.ips,"progress":self.progress,"movies":movies,
             "candidates":health::candidates(&data),"comparison":self.comparison.as_ref().map(|c|&c.0),
             "results":self.results,"sharing":self.server.is_some(),"error":self.error,
@@ -159,8 +165,7 @@ impl App {
             "reveal" => {
                 let lib = self.data.read().unwrap().clone();
                 let path = lib
-                    .movies
-                    .iter()
+                    .items()
                     .flat_map(|m| &m.versions)
                     .find(|v| msg["value"] == v.id)
                     .map(|v| v.path.clone())
@@ -175,7 +180,7 @@ impl App {
             }
             "ready" => {}
             "dismiss" => {}
-            _ => {}
+            a => self.studio(a, &msg["value"], view)?,
         }
         Ok(())
     }

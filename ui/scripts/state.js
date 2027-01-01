@@ -10,6 +10,7 @@ let state,
   applied = false;
 const pages = {
   library: "Library",
+  memories: "Memories",
   activity: "Activity",
   organize: "Organize",
   health: "Health",
@@ -39,6 +40,9 @@ function go(p) {
     searchOpen = false;
     selected = "";
     filter = "";
+  }
+  if (p === "memories") {
+    memoryID = memoryParent = "";
   }
   fromHealth = false;
   page = p;

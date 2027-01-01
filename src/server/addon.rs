@@ -47,7 +47,7 @@ pub(super) fn stream_key(kind: &str, id: &str) -> Option<(String, Option<(u32, u
 
 pub(super) fn title_key(kind: &str, base: &str) -> Option<String> {
     let base = base.strip_prefix("tmdb:").unwrap_or(base);
-    let key = if base.starts_with("tt") || base.starts_with("ns_") {
+    let key = if base.starts_with("tt") || base.starts_with("ns_") || base.starts_with("cp_") {
         base.to_owned()
     } else {
         let n = base
@@ -75,6 +75,9 @@ pub fn stream(v: &Video, base: &str, duplicate: bool) -> Value {
         && !m.range.is_empty()
     {
         label.push_str(&format!("  {}", m.range))
+    }
+    if !v.edition.is_empty() {
+        label.push_str(&format!("  /  {}", v.edition));
     }
     if duplicate {
         label.push_str(&format!("  ({:.2} GB)", v.size as f64 / 1e9))

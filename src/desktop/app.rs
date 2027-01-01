@@ -83,7 +83,12 @@ impl App {
         for p in &mut next.extra {
             *p = p.trim().trim_matches('"').into();
         }
-        let folder = next.folder != self.s.folder || next.extra != self.s.extra;
+        let rotate = val["resetFolder"].as_str();
+        next.grant(&self.s, rotate);
+        let folder = next.sources != self.s.sources
+            || next.links != self.s.links
+            || next.folder != self.s.folder
+            || next.extra != self.s.extra;
         next.key = if val["rotate"] == true {
             config::token()
         } else {
@@ -98,6 +103,10 @@ impl App {
         );
         next.validate()?;
         if folder {
+            ensure!(
+                self.reel.is_none(),
+                "Finish or cancel the current reel first."
+            );
             ensure!(!next.folder.is_empty(), "Choose a media folder.");
             let mut roots = Vec::new();
             for f in next.folders() {

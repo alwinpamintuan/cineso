@@ -130,10 +130,59 @@ test("activity groups open transfers and escapes all local text", () => {
 });
 
 test("activity distinguishes idle sharing, disabled sharing and paused local history", () => {
-  const { run } = desktop({ sharing: true, config: { keep_history: false }, progress: { valid: true } });
+  const { run } = desktop({
+    sharing: true,
+    config: { keep_history: false },
+    progress: { valid: true },
+  });
   assert.match(run("activityPage()"), /Ready for playback/);
   assert.match(run("state.sharing=false; activityPage()"), /Start sharing/);
   assert.match(run("activityTab='history'; activityPage()"), /History is paused/);
   assert.match(run("activityTab='devices'; activityPage()"), /No devices yet/);
   assert.match(run("updatePanel()"), /Install while idle/);
+});
+
+test("personal folders stay outside shared rows and render escaped titles by date", () => {
+  const source = "D:/Private <video>";
+  const v = { source, name: "2020-02-14.mp4", id: "cp_a", episodes: [] };
+  const m = {
+    id: v.id,
+    meta: {
+      name: "<video>",
+      date: "2020-02-14",
+      order: "2020",
+      personal: "memories",
+      favorite: true,
+      type: "movie",
+      poster: "art:" + "a".repeat(64),
+    },
+    versions: [v],
+  };
+  const { run } = desktop({
+    movies: [],
+    personal: [m],
+    config: { folder: "D:/Movies", extra: [source], sources: { [source]: { kind: "memories" } } },
+    progress: { ffmpeg: true },
+  });
+  assert.equal(run("personalPaths(state.config).length"), 1);
+  assert.ok(run('onThisDay(clips()[0],"2026-02-14")'));
+  assert.ok(!run('onThisDay(clips()[0],"2020-02-14")'));
+  const body = run("memories()");
+  assert.match(body, /&lt;video&gt;/);
+  assert.match(body, /http:\/\/cineso\.localhost\/a{64}/);
+  assert.doesNotMatch(body, /<video>/);
+  assert.doesNotMatch(run("personalLinks()"), /personalCopy:/);
+  assert.ok(!run("img('art:../movie')"));
+  assert.match(run("memoryTab='favorite';memories()"), /momentOpen/);
+  assert.doesNotMatch(run("memoryTab='reel';memories()"), /momentOpen/);
+});
+test("a new source requires a type and personal search starts switched off", () => {
+  const { run } = desktop({
+    config: { folder: "D:/test", extra: [], sources: { "D:/test": { kind: "" } } },
+  });
+  assert.match(run("roots(sources(draft),false)"), /Choose type/);
+  const personal = run('draft.sources["D:/test"].kind="films"; roots(sources(draft),false)');
+  assert.match(personal, /Only on this PC/);
+  assert.doesNotMatch(personal, / checked/);
+  assert.doesNotMatch(personal, /Main add-on link/);
 });

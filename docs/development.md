@@ -43,3 +43,19 @@ Four tests are opt-in. The catalog and series checks call live metadata services
 3. Run the UI tests and rebuild. [build.rs](../build.rs) embeds the result at compile time.
 
 Use synthetic fixtures for new tests. Keep personal libraries, database files, private add-on URLs and release credentials out of the repository.
+
+
+## Personal media checks
+
+The standard suite uses disposable roots and local HTTP clients to check isolation between the main library and two personal folders. It also covers album IDs, restoring a backup, legacy settings, edition labels, episode mapping, subtitles and watcher updates.
+
+To run the optional reel test, put the following two synthetic clips in an empty scratch folder. Use a build of FFmpeg with libx264 and make FFmpeg and FFprobe available on PATH. From the repository root, run these PowerShell commands.
+
+```powershell
+$env:CINESO_CLIPS = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))).FullName
+ffmpeg -v error -n -f lavfi -i testsrc2=s=320x240:r=24:d=1.5 -f lavfi -i anullsrc=r=44100:cl=mono:d=1.5 -metadata creation_time=2019-01-08T10:10:00Z -c:v libx264 -c:a aac "$env:CINESO_CLIPS/Intro.mp4"
+ffmpeg -v error -n -f lavfi -i color=c=0xBD6C33:s=180x320:r=25:d=1.2 -metadata creation_time=2019-01-08T11:00:00Z -c:v libx264 "$env:CINESO_CLIPS/Walk.mp4"
+cargo test --locked --release personal::render_reel -- --ignored
+```
+
+The optional `personal::offline_poster_cache` test needs the public catalog and a TMDB poster download. It reloads the poster from a client-free cache on the second pass. Live tests never need a real media folder.

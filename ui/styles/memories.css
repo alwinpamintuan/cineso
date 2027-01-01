@@ -1,0 +1,485 @@
+/* Personal shelves use the source aspect ratio within a wide frame. */
+body[data-page="memories"] #content,
+body[data-page="memories"] header {
+  max-width: 1320px;
+}
+body:has([data-do="memories"]) nav {
+  gap: clamp(12px, 1.85vw, 32px);
+}
+body:has([data-do="memories"]) aside {
+  gap: clamp(13px, 2.8vw, 44px);
+}
+.memoryNav,
+.memoryMonth .heading,
+.studioTop,
+.studioEnd,
+.frameLabel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.memoryNav {
+  gap: 5px;
+  border-bottom: 1px solid var(--line);
+  margin: 6px 0 24px;
+  padding: 0 0 12px;
+  flex-wrap: wrap;
+}
+.memoryNav button {
+  border: 0;
+  background: transparent;
+  color: var(--g);
+  font-size: 13px;
+  min-height: 32px;
+  padding: 7px 12px;
+}
+.memoryNav button:hover {
+  background: #ffffff0b;
+  color: white;
+}
+.memoryNav button[aria-pressed="true"] {
+  color: var(--accent);
+  background: #f4b68117;
+}
+.memoryNav button:last-of-type {
+  margin-right: auto;
+}
+.memoryNav select,
+.folderRow select {
+  width: auto;
+  max-width: 180px;
+  font-size: 13px;
+  min-width: 92px;
+}
+.memoryNav select {
+  min-height: 33px;
+  height: 33px;
+}
+.memoryMonth {
+  margin: 0 0 30px;
+}
+.memoryMonth .heading {
+  justify-content: start;
+  align-items: baseline;
+}
+.memoryMonth h2 {
+  font-size: 20px;
+  letter-spacing: -0.35px;
+}
+.memoryMonth small,
+.momentOpen p,
+.studioTop small {
+  color: var(--g);
+  font-size: 12px;
+}
+.moments {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(225px, 100%), 1fr));
+  gap: 22px 16px;
+  margin: 16px 0 25px;
+}
+.moment {
+  position: relative;
+  min-width: 0;
+}
+.momentOpen {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.stillFrame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 16/9;
+  width: 100%;
+  color: #817974;
+  border-radius: 10px;
+  background: linear-gradient(150deg, #322c29, #191719);
+}
+.stillFrame img.cover,
+.memoryHero img.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stillFrame.portrait img.cover,
+#framePreview img.cover {
+  object-fit: contain;
+  background: #100f12;
+}
+.stillFrame small:not(:empty) {
+  position: absolute;
+  bottom: 9px;
+  right: 9px;
+  font-weight: 550;
+  color: white;
+  background: #070709cb;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.momentOpen h3,
+.momentOpen p,
+.candidate b,
+.studioTop small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+  max-width: 100%;
+}
+.momentOpen h3 {
+  font-size: 15px;
+  margin: 10px 1px 4px;
+}
+.momentOpen p {
+  font-weight: 400;
+  margin: 0 1px;
+  line-height: 1.5;
+}
+.momentOpen:hover {
+  background: none;
+  color: var(--accent);
+}
+.momentOpen:hover .stillFrame {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.starred {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-height: 30px;
+  width: 30px;
+  border-radius: 50%;
+  background: #111115ac;
+  border: 0;
+  padding: 0;
+}
+.starred[aria-pressed="true"] {
+  color: var(--accent);
+  background: #251a14eb;
+}
+.memoryHero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 14px;
+  min-height: clamp(225px, 32vh, 385px);
+  display: flex;
+  align-items: end;
+  padding: clamp(20px, 3vw, 45px);
+  background: #211d1b;
+}
+.memoryHero img.cover {
+  z-index: -2;
+  object-position: center 40%;
+}
+.memoryHero.portrait img.cover {
+  object-fit: contain;
+  object-position: 80% center;
+}
+.memoryHero:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(95deg, #101011f5, #101011b0 42%, transparent 89%),
+    linear-gradient(0deg, #10101180, transparent);
+  z-index: -1;
+}
+.memoryHero > div {
+  width: min(510px, 78%);
+  overflow-wrap: anywhere;
+}
+.memoryHero h1 {
+  font-size: clamp(28px, 3.3vw, 48px);
+  margin: 6px 0 10px;
+  letter-spacing: -0.8px;
+  white-space: normal;
+}
+.memoryHero p {
+  white-space: pre-line;
+  color: #ede8e3;
+  margin: 0 0 18px;
+  max-height: 130px;
+  overflow: auto;
+}
+.memoryHero small {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13px;
+}
+.folderRow + .folderRow {
+  border-top: 1px solid var(--line);
+}
+.folderRow .setting {
+  border-bottom: 0;
+  flex-wrap: nowrap;
+}
+.folderRow .setting > div {
+  min-width: 0;
+  flex: 1;
+}
+.folderRow .setting h3 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.folderRow .setting select {
+  width: 162px;
+  flex-shrink: 0;
+}
+.folderRow:has(.grants) svg {
+  color: var(--accent);
+}
+.grants {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  padding: 0 20px 17px 56px;
+}
+.grants p {
+  width: 100%;
+  font-size: 12px;
+  margin: 0;
+}
+.grants input:not([type="checkbox"]) {
+  width: 180px;
+}
+.checkOpt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--paper);
+  font-weight: 500;
+  font-size: 13px;
+  cursor: pointer;
+}
+.checkOpt:has(:disabled) {
+  color: var(--g);
+}
+.checkOpt input[type="checkbox"] {
+  height: 16px;
+  width: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+#studio {
+  width: min(820px, 95vw);
+  max-width: 95vw;
+  max-height: 93vh;
+  padding: 0;
+  background: #1b1b20;
+  border-color: #434349;
+  overflow: hidden;
+}
+#studio[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#studio::backdrop {
+  background: #000b;
+  backdrop-filter: blur(5px);
+}
+.studioTop,
+.studioEnd {
+  padding: 15px 22px;
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+.studioTop > div {
+  min-width: 0;
+}
+.studioTop h2 {
+  font-size: 21px;
+  margin: 0 0 3px;
+}
+.studioBody {
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 23px;
+}
+.studioEnd {
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+  background: #19191e;
+}
+#studio .studioEnd p {
+  margin: 0 auto 0 0;
+  overflow-wrap: anywhere;
+  color: var(--accent);
+}
+.studioColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 26px;
+}
+#studio p {
+  font-size: 12px;
+  color: var(--g);
+}
+#studio label {
+  font-size: 13px;
+}
+#studio input:not([type="checkbox"]),
+#studio textarea {
+  width: 100%;
+  min-width: 0;
+  margin: 5px 0 12px;
+}
+#studio input[type="range"] {
+  padding: 0;
+  cursor: pointer;
+  min-height: 26px;
+  margin: 0;
+  height: 26px;
+}
+#studio textarea {
+  background: #101014;
+  border: 1px solid #444449;
+  color: var(--paper);
+  font:
+    14px/1.35 "Segoe UI",
+    sans-serif;
+  resize: vertical;
+  border-radius: 8px;
+  padding: 9px 11px;
+}
+#studio .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#studio .pair label {
+  min-width: 0;
+}
+#studio .flex {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#studio .flex input {
+  flex: 1;
+  margin: 0;
+}
+#studio .flex button,
+#studio .quiet {
+  font-size: 12px;
+  padding: 6px 9px;
+}
+.coverStudio h3 {
+  margin: 0 0 10px;
+}
+#framePreview {
+  margin-bottom: 12px;
+}
+.coverStudio .flex {
+  margin: 6px 0;
+}
+.frameLabel {
+  justify-content: space-between;
+}
+.matchTop {
+  display: flex;
+  gap: 18px;
+  margin: 0 0 18px;
+}
+.matchTop .poster {
+  width: 90px;
+  flex: none;
+}
+.matchTop > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.matchTop p {
+  overflow-wrap: anywhere;
+}
+#results {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  margin-top: 16px;
+}
+#results p {
+  grid-column: 1/-1;
+}
+.candidate {
+  display: block;
+  min-width: 0;
+  padding: 5px;
+  background: transparent;
+  border: 1px solid transparent;
+  text-align: left;
+}
+.candidate .poster {
+  width: 100%;
+}
+.candidate b {
+  font-size: 12px;
+  margin: 7px 0 4px;
+}
+.candidate small {
+  color: var(--g);
+}
+.candidate:hover,
+.candidate[aria-pressed="true"] {
+  background: #f4b68113;
+  border-color: var(--accent);
+}
+@media (max-width: 1060px) {
+  body:has([data-do="memories"]) aside {
+    padding-inline: 16px;
+    gap: 14px;
+  }
+  body:has([data-do="memories"]) .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  body:has([data-do="memories"]) nav {
+    gap: 12px;
+  }
+}
+@media (max-width: 845px) {
+  body:has([data-do="memories"]) nav {
+    gap: 10px;
+  }
+  body:has([data-do="memories"]) nav button {
+    font-size: 12px;
+  }
+  body:has([data-do="memories"]) #server .search {
+    width: 145px;
+  }
+  .memoryNav button {
+    padding: 6px 8px;
+  }
+  .memoryNav select {
+    max-width: 115px;
+  }
+  .moments {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .studioColumns {
+    gap: 16px;
+  }
+}
+@media (max-height: 620px) {
+  .studioTop,
+  .studioEnd {
+    padding: 9px 17px;
+  }
+  .studioBody {
+    padding: 12px 17px;
+  }
+}

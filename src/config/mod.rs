@@ -1,4 +1,5 @@
 //! Serializable settings and validation shared by the desktop and server.
+pub mod backup;
 mod store;
 mod windows;
 
@@ -39,11 +40,29 @@ impl Row {
     }
 }
 
+#[derive(Clone, Serialize, Deserialize, PartialEq, Default, Debug)]
+#[serde(default)]
+pub struct Source {
+    pub kind: String,
+    pub share: bool,
+    pub search: bool,
+    pub history: bool,
+    pub seasons: Vec<u32>,
+}
+impl Source {
+    pub fn personal(&self) -> bool {
+        matches!(self.kind.as_str(), "films" | "memories" | "videos")
+    }
+}
+pub type Sources = std::collections::BTreeMap<String, Source>;
+
 #[derive(Serialize, Deserialize, Clone, PartialEq)]
 #[serde(default)]
 pub struct Settings {
     pub folder: String,
     pub extra: Vec<String>,
+    pub sources: Sources,
+    pub links: std::collections::BTreeMap<String, String>,
     pub rows: Vec<Row>,
     pub ip: String,
     pub port: u16,
@@ -63,6 +82,8 @@ impl Default for Settings {
         Self {
             folder: String::new(),
             extra: vec![],
+            sources: Default::default(),
+            links: Default::default(),
             rows: vec![
                 Row::new("shared", "Movies", "movie"),
                 Row::new("shows", "TV shows", "series"),
@@ -89,12 +110,66 @@ impl Settings {
             .filter(|s| !s.is_empty())
     }
 
+    pub fn personal(&self, path: &str) -> bool {
+        self.sources.get(path).is_some_and(Source::personal)
+    }
+
+    // Only Rust ever creates or reads link secrets. Removing a grant revokes its key.
+    pub fn grant(&mut self, previous: &Settings, rotate: Option<&str>) {
+        self.links.clear();
+        for (p, source) in &self.sources {
+            if source.personal() && source.share {
+                let key = previous
+                    .links
+                    .get(p)
+                    .filter(|_| Some(p.as_str()) != rotate)
+                    .cloned()
+                    .unwrap_or_else(token);
+                self.links.insert(p.clone(), key);
+            }
+        }
+    }
+    pub fn private_base(&self, path: &str) -> Option<String> {
+        self.links
+            .get(path)
+            .filter(|_| {
+                self.sources
+                    .get(path)
+                    .is_some_and(|s| s.personal() && s.share)
+            })
+            .map(|key| format!("http://{}:{}/{}", self.ip, self.port, key))
+    }
+
     pub fn base(&self) -> String {
         format!("http://{}:{}/{}", self.ip, self.port, self.key)
     }
 
     pub fn validate(&self) -> Result<()> {
         crate::updates::repository(&self.update_repo)?;
+        let mut secrets = std::collections::HashSet::from([self.key.as_str()]);
+        for (p, src) in &self.sources {
+            ensure!(
+                self.folders().any(|f| f == p)
+                    && matches!(
+                        src.kind.as_str(),
+                        "mixed" | "movies" | "shows" | "anime" | "films" | "memories" | "videos"
+                    ),
+                "Select a library type for each folder."
+            );
+            ensure!(
+                src.seasons.len() <= 200 && src.seasons.iter().all(|n| (1..=10000).contains(n)),
+                "Use positive episode counts per season."
+            );
+            if src.personal() && src.share {
+                let key = self.links.get(p).context("New personal link required.")?;
+                ensure!(
+                    key.len() == 32
+                        && key.bytes().all(|x| x.is_ascii_hexdigit())
+                        && secrets.insert(key.as_str()),
+                    "Invalid personal link."
+                );
+            }
+        }
         let mut used = std::collections::HashSet::new();
         for row in &self.rows {
             ensure!(
@@ -126,7 +201,8 @@ impl Settings {
                 "Choose a row type and order."
             );
             ensure!(
-                row.source.is_empty() || self.folders().any(|p| p == &row.source),
+                row.source.is_empty()
+                    || (!self.personal(&row.source) && self.folders().any(|p| p == &row.source)),
                 "Select an existing folder for each row."
             );
         }
@@ -157,6 +233,7 @@ impl Settings {
     pub fn public(&self) -> serde_json::Value {
         let mut obj = serde_json::to_value(self).unwrap();
         obj.as_object_mut().unwrap().remove("key");
+        obj.as_object_mut().unwrap().remove("links");
         obj
     }
 }

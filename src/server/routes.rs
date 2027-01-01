@@ -2,6 +2,7 @@ use super::{
     ContextData,
     addon::{manifest, stream, stream_key, title_key},
     playback::play,
+    private,
 };
 use crate::{
     library::{Library, health, norm, rank},
@@ -50,26 +51,40 @@ pub(super) async fn request(
     let Some((key, path)) = route.split_once('/') else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    if key != ctx.cfg.key {
+    let all = ctx.lib.read().unwrap().clone();
+    let (lib, source) = if key == ctx.cfg.key {
+        (all.as_ref(), None)
+    } else if let Some((root, src)) = ctx.cfg.sources.iter().find(|(p, src)| {
+        src.personal() && src.share && ctx.cfg.links.get(*p).is_some_and(|k| k == key)
+    }) && let Some(scoped) = all.private.get(root)
+    {
+        (scoped, Some(src))
+    } else {
         return StatusCode::NOT_FOUND.into_response();
-    }
+    };
+    let base = format!("http://{}:{}/{key}", ctx.cfg.ip, ctx.cfg.port);
     ctx.activity.lock().unwrap().seen(peer.ip());
-    let lib = ctx.lib.read().unwrap().clone();
     let response = if path == "manifest.json" {
-        Json(manifest(&ctx.rows.read().unwrap())).into_response()
+        Json(match source {
+            Some(src) => private::manifest(src, key),
+            None => manifest(&ctx.rows.read().unwrap()),
+        })
+        .into_response()
+    } else if let Some(id) = path.strip_prefix("art/") {
+        private::art(lib, id).await
     } else if let Some(file) = path.strip_prefix("captions/") {
-        captions(&lib, file).await
+        captions(lib, file).await
     } else if let Some(file) = path.strip_prefix("play/") {
-        video(&lib, file, headers, method, &ctx.activity, peer.ip()).await
+        video(lib, file, headers, method, &ctx.activity, peer.ip()).await
     } else if let Some(api) = path.strip_suffix(".json") {
         let mut parts = api.splitn(4, '/');
         let resource = parts.next().unwrap_or("");
         let kind = parts.next().unwrap_or("");
         let id = parts.next().unwrap_or("");
         match resource {
-            "catalog" => catalog(&ctx, &lib, kind, id, &uri),
-            "meta" => metadata(&lib, kind, id),
-            "stream" => streams(&lib, kind, id, &ctx.cfg.base()),
+            "catalog" => catalog(&ctx, lib, kind, id, &uri, &base, source.map(|s| s.search)),
+            "meta" => metadata(lib, kind, id, &base),
+            "stream" => streams(lib, kind, id, &base),
             _ => StatusCode::NOT_FOUND.into_response(),
         }
     } else {
@@ -128,7 +143,7 @@ async fn video(
     }
 }
 
-fn metadata(lib: &Library, kind: &str, id: &str) -> Response {
+fn metadata(lib: &Library, kind: &str, id: &str, base: &str) -> Response {
     let Some(key) = title_key(kind, id) else {
         return StatusCode::NOT_FOUND.into_response();
     };
@@ -147,7 +162,8 @@ fn metadata(lib: &Library, kind: &str, id: &str) -> Response {
         .movies
         .iter()
         .filter(|m| m.kind() == kind && m.id != title.id && m.catalog_id() == public);
-    let meta = title.detail_with(siblings);
+    let mut meta = title.detail_with(siblings);
+    private::resolve(&mut meta, base);
     Json(json!({"meta":meta})).into_response()
 }
 
@@ -174,8 +190,20 @@ fn streams(lib: &Library, kind: &str, id: &str, base: &str) -> Response {
     Json(json!({"streams":streams})).into_response()
 }
 
-fn catalog(ctx: &ContextData, lib: &Library, kind: &str, id: &str, uri: &Uri) -> Response {
-    let rows = ctx.rows.read().unwrap();
+fn catalog(
+    ctx: &ContextData,
+    lib: &Library,
+    kind: &str,
+    id: &str,
+    uri: &Uri,
+    base: &str,
+    personal: Option<bool>,
+) -> Response {
+    let rows = if personal.is_some() {
+        private::rows()
+    } else {
+        ctx.rows.read().unwrap().clone()
+    };
     let Some(row) = rows
         .iter()
         .find(|r| r.kind == kind && r.id == id && r.enabled)
@@ -191,16 +219,21 @@ fn catalog(ctx: &ContextData, lib: &Library, kind: &str, id: &str, uri: &Uri) ->
     let mut offset = 0;
     for (k, v) in url::form_urlencoded::parse(extra.as_bytes()) {
         match k.as_ref() {
+            "search" if personal == Some(false) => {
+                return Json(json!({"metas":[]})).into_response();
+            }
             "search" => query = norm(&v),
             "skip" => offset = v.parse::<usize>().unwrap_or(0),
             _ => {}
         }
     }
+    let today = crate::library::personal::today();
     let mut results = lib
         .movies
         .iter()
         .filter(|m| {
             m.kind() == kind
+                && (personal.is_none() || private::includes(row, m, &today))
                 && m.versions.iter().any(|v| health::accepts(row, m, v))
                 && (query.is_empty()
                     || norm(m.meta["name"].as_str().unwrap_or("")).contains(&query))
@@ -208,6 +241,10 @@ fn catalog(ctx: &ContextData, lib: &Library, kind: &str, id: &str, uri: &Uri) ->
         .collect::<Vec<_>>();
     results.sort_by_cached_key(|m| {
         let score = match row.sort.as_str() {
+            "recorded" => m.meta["date"]
+                .as_str()
+                .and_then(|s| s.replace('-', "").parse().ok())
+                .unwrap_or(0),
             "year" => m.meta["releaseInfo"]
                 .as_str()
                 .and_then(|x| x.get(..4))
@@ -248,7 +285,11 @@ fn catalog(ctx: &ContextData, lib: &Library, kind: &str, id: &str, uri: &Uri) ->
         .filter(|m| seen.insert(m.catalog_id()))
         .skip(offset)
         .take(100)
-        .map(|m| m.preview())
+        .map(|m| {
+            let mut meta = m.preview();
+            private::resolve(&mut meta, base);
+            meta
+        })
         .collect::<Vec<_>>();
     Json(json!({"metas": metas})).into_response()
 }

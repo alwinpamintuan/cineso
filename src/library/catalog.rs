@@ -50,6 +50,32 @@ fn fetch(client: &Client, title: &str, year: &str, kind: &str) -> Result<Value> 
     })
 }
 
+pub fn candidates(query: &str, kind: &str) -> Result<Vec<Value>> {
+    use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+    ensure!(
+        matches!(kind, "movie" | "series") && (1..=180).contains(&query.chars().count()),
+        "Enter a movie or show name."
+    );
+    let response = get(
+        &client()?,
+        &format!(
+            "catalog/{kind}/popular-{}/search={}",
+            if kind == "series" { "series" } else { "movies" },
+            utf8_percent_encode(query, NON_ALPHANUMERIC)
+        ),
+    )?;
+    Ok(response["metas"]
+        .as_array()
+        .context("No catalog results")?
+        .iter()
+        .filter(|m| m["type"] == kind && m["id"].as_str().is_some_and(valid))
+        .take(18)
+        .map(
+            |m| json!({"id":m["id"],"name":m["name"],"year":m["releaseInfo"],"poster":m["poster"]}),
+        )
+        .collect())
+}
+
 fn search(client: &Client, query: &str, title: &str, year: &str, kind: &str) -> Result<Value> {
     use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
     let search = get(
@@ -176,6 +202,9 @@ fn save(db: &Connection, key: &str, v: &Value) -> Result<()> {
 }
 
 pub fn restore(db: &Connection, old: &Path, movie: &mut Movie) -> Result<bool> {
+    if movie.meta["personal"].is_string() {
+        return Ok(false);
+    }
     let manual: Option<String> = db
         .query_row(
             "SELECT metadata FROM matches WHERE query=?1",
@@ -234,6 +263,9 @@ fn cache_key(kind: &str, t: &str, y: &str) -> Result<String> {
 }
 
 pub fn update(db: &Connection, client: &Client, movie: &mut Movie) -> Result<()> {
+    if movie.meta["personal"].is_string() {
+        return Ok(());
+    }
     let Some((t, y)) = &movie.query else {
         return Ok(());
     };
@@ -286,6 +318,9 @@ mod tests {
     #[test]
     #[ignore]
     fn live() {
+        let options = candidates("The Matrix", "movie").unwrap();
+        assert!(options.iter().any(|m| m["name"] == "The Matrix"
+            && m["year"].as_str().unwrap_or_default().starts_with("1999")));
         let anime = fetch(
             &client().unwrap(),
             "Demon Slayer Kimetsu no Yaiba - Infinity Castle",

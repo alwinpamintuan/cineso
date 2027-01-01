@@ -9,6 +9,7 @@ styles/health.css
 styles/settings.css
 styles/responsive.css
 styles/activity.css
+styles/memories.css
 
 scripts/components.js
 scripts/state.js
@@ -19,6 +20,8 @@ scripts/organize.js
 scripts/connect.js
 scripts/settings.js
 scripts/activity.js
+scripts/memories.js
+scripts/studio.js
 scripts/app.js
 scripts/actions.js
 scripts/events.js

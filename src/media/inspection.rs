@@ -20,7 +20,7 @@ pub fn now() -> u64 {
 
 pub fn cache_key(v: &Video) -> String {
     digest(&format!(
-        "info-v1\0{}\0{}\0{}",
+        "info-v2\0{}\0{}\0{}",
         v.path.display(),
         v.size,
         v.stamp

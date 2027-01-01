@@ -2,7 +2,7 @@
   <img src="ui/assets/logo.svg" width="76" alt="">
 </p>
 <h1 align="center">Cineso</h1>
-<p align="center">Watch movies and TV shows from your Windows PC or NAS in Nuvio.</p>
+<p align="center">Watch movies, TV shows and home videos from your Windows PC or NAS in Nuvio.</p>
 
 <p align="center">
   <a href="https://github.com/alwinpamintuan/cineso/releases/latest/download/Cineso.exe"><strong>Download for Windows x64</strong></a>
@@ -16,9 +16,13 @@
 
 Cineso reads local folders and Windows network shares. It serves the original files over your home network and keeps sharing from the system tray when you close the window.
 
+**New in 0.6.0** / [Your Library](docs/roadmap.md)
+
+Choose **Memories** for a folder of home videos. Browse a timeline, pick covers and turn an album into a continuous reel. Personal folders skip online matching and start with sharing off. See [Personal libraries](docs/guide.md#personal-libraries) before adding family footage.
+
 ## Start watching
 
-1. Save **Cineso.exe** in a writable folder on your PC. Open **Organize**, add your media folders and select **Save changes**. For an SMB share, first open a path like `\\NAS\Movies` in File Explorer.
+1. Save **Cineso.exe** in a writable folder on your PC. Open **Organize**, add your media folders, choose each library type and select **Save changes**. For an SMB share, first open a path like `\\NAS\Movies` in File Explorer.
 2. In **Settings**, choose the PC’s home network address. Turn on **Match movies and shows** to find local copies through Nuvio search.
 3. Select **Start sharing**, then **Connect → Copy add-on link**. Install the link by URL in Nuvio’s add-on manager.
 4. Search for a movie or open an episode. Pick a Cineso stream to play that version.
@@ -29,6 +33,10 @@ Cineso reads local folders and Windows network shares. It serves the original fi
 
 | Goal | Where to go |
 | --- | --- |
+| Browse family clips by date or share a single album folder | [Personal libraries](docs/guide.md#personal-libraries) |
+| Pick a cover or turn an event into a continuous MP4 | [Cover Studio and reels](docs/guide.md#cover-studio-and-memory-reels) |
+| Correct a match and label different cuts | [Match Studio](docs/guide.md#match-studio) |
+| Move edits and settings between PCs | [Backup and restore](docs/guide.md#backup-and-restore) |
 | See who is streaming, name devices and check transfer speeds | [Activity and parallel streams](docs/guide.md#activity-and-parallel-streams) |
 | Choose between 1080p and 2160p copies of one title | [Streams and file details](docs/guide.md#inspect-files-and-choose-a-stream) |
 | Group shows by season and episode | [Episode naming](docs/guide.md#naming-episodes) |

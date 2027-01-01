@@ -11,6 +11,9 @@ use std::{
 };
 
 pub fn probe_path() -> Option<PathBuf> {
+    tool_path("ffprobe.exe")
+}
+pub fn tool_path(tool: &str) -> Option<PathBuf> {
     let mut paths = vec![];
     if let Ok(exe) = std::env::current_exe()
         && let Some(dir) = exe.parent()
@@ -42,7 +45,10 @@ pub fn probe_path() -> Option<PathBuf> {
                 .map(|p| p.join("ffprobe.exe")),
         );
     }
-    paths.into_iter().find(|p| p.is_file())
+    paths
+        .into_iter()
+        .map(|p| p.with_file_name(tool))
+        .find(|p| p.is_file())
 }
 
 pub(super) fn inspect(exe: &Path, file: &Path) -> Result<Media> {
@@ -57,10 +63,10 @@ pub(super) fn inspect(exe: &Path, file: &Path) -> Result<Media> {
         .args([
             "-show_entries",
             concat!(
-                "format=bit_rate,duration:stream=codec_name,profile,width,height,codec_type,",
+                "format=bit_rate,duration:format_tags=creation_time,com.apple.quicktime.creationdate:stream=codec_name,profile,width,height,codec_type,",
                 "color_transfer,color_primaries,pix_fmt,bits_per_raw_sample,channel_layout,",
                 "channels,avg_frame_rate:stream_disposition=attached_pic,default,forced:",
-                "stream_tags=language,title:stream_side_data"
+                "stream_tags=language,title,creation_time:stream_side_data"
             ),
         ])
         .args(["-of", "json", "-i"])

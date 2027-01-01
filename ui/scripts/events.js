@@ -41,7 +41,7 @@ document.addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.do;
   if (Object.hasOwn(pages, a)) return go(a);
-  if (activityAction(a, b) || editAction(a, b)) return;
+  if (studioAction(a, b) || memoryAction(a, b) || activityAction(a, b) || editAction(a, b)) return;
   if (a === "checkUpdates" || a === "restartUpdate") {
     if (dirty()) return toast("Save or discard changes first");
     if (a === "restartUpdate") {
@@ -96,21 +96,6 @@ document.addEventListener("click", (e) => {
     post("match", { local: $("#manual").dataset.local, id: "" });
     return;
   }
-  if (a === "match") {
-    const movie = state.movies.find((x) => x.id === b.dataset.id);
-    return ask(
-      movie.meta.type === "series" ? "Match TV show" : "Match movie",
-      "Enter the IMDb or TMDB ID for the full title. For TV shows, use the series ID.",
-      "Match",
-      () => {
-        const id = $("#manual").value.trim();
-        if (!id) return toast("Enter a title ID");
-        post("match", { local: movie.id, id });
-        toast("Looking up title…");
-      },
-      movie,
-    );
-  }
   if (a === "clear") {
     filter = "";
     selected = "";
@@ -135,6 +120,8 @@ document.addEventListener("click", (e) => {
       () => post("save", { ...state.config, rotate: true }),
     );
   if (a === "save") {
+    const untyped = Object.values(draft.sources || {}).some((s) => !s.kind);
+    if (untyped) return toast("Choose a library type for every folder");
     if (!Number.isInteger(draft.port) || draft.port < 1024 || draft.port > 65535)
       return toast("Choose a port from 1024 to 65535");
     const commit = () => {
@@ -145,10 +132,13 @@ document.addEventListener("click", (e) => {
     if (page === "organize" && !draft.folder) return toast("Choose a folder first");
     if (!draft.rows.some((r) => r.enabled)) return toast("Keep at least one visible row");
     if (draft.rows.some((r) => !r.name.trim())) return toast("Give every row a name");
-    if (state.config.folder && folderChanged())
+    if (
+      (state.config.folder || personalPaths(draft).some((p) => draft.sources[p].share)) &&
+      folderChanged()
+    )
       return ask(
         "Change shared folders?",
-        "Anyone with your existing link can play videos in the selected folders. Removing a folder also removes its custom rows. Your files stay in place.",
+        "Movies, TV shows and anime use your main link and may use online matching. Anyone with a personal link can access its entire folder. Check the selected library types before saving.",
         "Save folders",
         commit,
       );
@@ -164,6 +154,13 @@ document.addEventListener("click", (e) => {
   post(a);
 });
 document.addEventListener("keydown", (e) => {
+  if ($("#studio").open) {
+    if (e.key === "Enter" && e.target.id === "matchQuery") {
+      e.preventDefault();
+      $('[data-do="findMatch"]').click();
+    }
+    return;
+  }
   if (e.key === "Enter" && e.target.id === "networkPath") addFolder(pathInput);
   if (e.key === "Escape" && searchOpen && !selected) editAction("closeSearch");
   if (e.key === "Enter" && ["manual", "deviceName"].includes(e.target.id)) {

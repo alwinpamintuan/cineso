@@ -8,6 +8,8 @@ Windows x64 desktop utility. Cineso is an independent media server that works wi
 
 The owner keeps movies and series on a Windows PC or accessible SMB share and watches them on a TV. They need to find local copies through ordinary movie search, choose a version, and keep the desktop window closed during playback.
 
+Personal videos should stay on the PC until their owner explicitly shares a folder. Keep individual clips, albums and generated reels usable independently of online matching. Changes to the main link must never grant access to a personal source.
+
 ## Behavior
 
 Each folder is read-only from the server's perspective. Movies are grouped by title and year. TV shows are grouped by series, season and episode. Multiple folders can contribute versions. The owner can choose the name, order, type, source and sorting of catalog rows. Each file remains a distinct playback choice. Preserve existing private URLs and library identifiers across upgrades wherever possible. Keep the source, matching preference and trusted network address visible and editable.

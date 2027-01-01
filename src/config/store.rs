@@ -21,6 +21,8 @@ pub fn open(dir: &Path) -> Result<Connection> {
     fs::create_dir_all(dir)?;
     let db = Connection::open(dir.join("cineso.db"))?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS config (id INTEGER PRIMARY KEY, prefs TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY, entry TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS slots(album TEXT,clip TEXT,number INTEGER,PRIMARY KEY(album,clip),UNIQUE(album,number));
       CREATE TABLE IF NOT EXISTS matches (query TEXT PRIMARY KEY, stamp INTEGER NOT NULL, metadata TEXT NOT NULL);")?;
     Ok(db)
 }

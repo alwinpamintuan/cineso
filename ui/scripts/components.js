@@ -13,7 +13,8 @@ const paths = {
   down: "M6 9l6 6 6-6",
   plus: "M12 4v16M4 12h16",
   library: "M3 4v16M8 4v16M13 6l5-1.5L22 19l-5 1.5z",
-  connect: "M8 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3M8 21l4-6 4 6z",
+  connect:
+    "M8 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3M8 21l4-6 4 6z",
   settings:
     "M9.5 4l1-2h3l1 2 2.5 1.5 2.3-.1 1.6 2.8-1.4 2v3.6l1.4 2-1.6 2.8-2.3-.1-2.5 1.5-1 2h-3l-1-2L7 18.5l-2.3.1-1.6-2.8 1.4-2v-3.6l-1.4-2 1.6-2.8 2.3.1z M15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0",
   play: "M6 4l14 8-14 8z",
@@ -105,7 +106,9 @@ function head(title, sub, tools = "") {
   return "<div><h1>" + title + "</h1><p>" + esc(sub) + "</p></div>" + tools;
 }
 function img(url, cls = "") {
-  if (typeof url !== "string" || !url.startsWith("https://image.tmdb.org/t/p/")) return "";
+  if (typeof url !== "string") return "";
+  if (/^art:[0-9a-f]{64}$/.test(url)) url = "http://cineso.localhost/" + url.slice(4);
+  else if (!url.startsWith("https://image.tmdb.org/t/p/")) return "";
   return (
     "<img " +
     (cls === "cover" ? 'loading="lazy" ' : "") +

@@ -166,7 +166,7 @@ impl Tracker {
             .sessions
             .entry((ip, v.id.clone()))
             .or_insert_with(|| Session::new(ip, movie, v, now));
-        entry.record_history &= self.history;
+        entry.record_history &= self.history && v.private_history.unwrap_or(true);
         entry.last = now;
         entry.counters.open.fetch_add(1, Relaxed);
         Metered {

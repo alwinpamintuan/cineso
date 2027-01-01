@@ -21,13 +21,21 @@ Released. Matched movies, series and episodes use consistent identifiers across 
 
 [How activity works](guide.md#activity-and-parallel-streams)
 
-## 0.6.0 / Intelligent Library
+## 0.6.0 / Your Library
 
-- [ ] Build Match Studio with poster comparisons, candidate years, metadata overrides and locked matches.
-- [ ] Distinguish theatrical cuts, extended editions, movie franchises, trailers and bonus features.
-- [ ] Improve anime numbering, absolute episode mapping and subtitle discovery.
-- [ ] Index changed files incrementally and keep artwork available offline.
-- [ ] Back up and restore library settings, matches and collections.
+- [x] Pick a library type for every new folder. Keep personal films, memories and other videos out of online matching.
+- [x] Give each personal folder an optional separate link, search switch and local history switch.
+- [x] Browse Timeline, Albums, Favorites, On This Day and Memory Reels.
+- [x] Group memories by subfolder or recording date. Keep stable local clip and episode IDs across rescans.
+- [x] Detect recording dates and portrait video. Generate local stills, select frames in Cover Studio or import artwork.
+- [x] Edit titles, descriptions, years, locations and albums. Import and export individual JSON records.
+- [x] Render a continuous MP4 from an album, including clips without audio.
+- [x] Compare posters and years in Match Studio, lock a catalog match and apply local overrides.
+- [x] Label editions and bonus videos, group movies by franchise and map absolute episodes with season lengths.
+- [x] Discover language-only sidecars for single-video folders and refresh changed files incrementally.
+- [x] Cache movie and show artwork for offline use. Back up and restore folders, rows, matches and edits.
+
+[Personal libraries](guide.md#personal-libraries) / [Match Studio](guide.md#match-studio) / [Backup and restore](guide.md#backup-and-restore)
 
 ## 0.7.0 / Personal Collections
 

@@ -13,6 +13,7 @@ impl IdleInstall {
             && app.s.auto_update
             && app.s.idle_install
             && app.comparison.is_none()
+            && app.reel.is_none()
             && app.error.is_empty()
             && updates::can_restart(app.server.is_some(), app.auto, &app.update);
         self.elapsed(Instant::now(), eligible) && !app.progress.busy

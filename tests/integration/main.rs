@@ -2,6 +2,7 @@
 mod identity;
 mod media;
 mod parallel;
+mod personal;
 mod playback;
 mod series;
 mod settings;

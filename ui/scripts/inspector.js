@@ -67,6 +67,7 @@ function fileList(files, heading) {
           audio = m?.audio.find((a) => a.default) || m?.audio[0];
         const info = joinInfo([
           v.ext.toUpperCase(),
+          v.edition,
           m ? m.codec : v.quality ? "Resolution from filename" : "Unverified",
           m?.range,
           m?.mbps && m.mbps.toFixed(1) + " Mbps",

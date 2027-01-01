@@ -106,8 +106,9 @@ function episodeView(x) {
 }
 function titleView(movie) {
   return `<div class="actionbar">${btn("back", fromHealth ? "Health" : filter ? "Results" : listing ? "Back to titles" : "Library", "back", "quiet")}
- ${state.config.online ? `<button class="quiet" data-do="match" data-id="${movie.id}">${icon(movie.ids?.length ? "check" : "search", 15)}${movie.ids?.length ? "Edit match" : "Match title"}</button>` : ""}</div>
+ <div class="flex">${btn("note:" + movie.id, "Edit details", "settings", "quiet")} ${state.config.online ? `<button class="quiet" data-do="match" data-id="${movie.id}">${icon(movie.ids?.length ? "check" : "search", 15)}${movie.ids?.length ? "Match Studio" : "Match title"}</button>` : ""}</div></div>
  ${banner(movie)}
+ ${movie.meta.group ? '<section class="shelf"><h2>' + esc(movie.meta.group) + "</h2>" + cards(state.movies.filter((m) => m.meta.group === movie.meta.group)) + "</section>" : ""}
  ${movie.meta.type === "series" ? episodeView(movie) : fileList(movie.versions, true)}`;
 }
 function library() {
@@ -129,6 +130,13 @@ function library() {
           "Check your network and folder access.",
           btn("organize", "Review folders", "folder"),
         );
+  if (!s.movies.length && personalPaths(s.config).length)
+    return empty(
+      "film",
+      "Your personal library",
+      "Personal videos are in Memories.",
+      btn("memories", "Open Memories", "film", "primary"),
+    );
   if (!s.movies.length)
     return empty(
       "film",

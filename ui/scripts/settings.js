@@ -58,7 +58,7 @@ function settings() {
     sw(
       "online",
       "Match movies and shows",
-      "Send titles to Nuvio Catalog for search, posters and TMDB details.",
+      "Send movie and TV titles to Nuvio Catalog for search and artwork. Personal folders always stay out of matching.",
       "film",
       lock,
     ) +
@@ -75,7 +75,11 @@ function settings() {
           (ip === c.ip ? "selected" : "") +
           ">" +
           esc(ip) +
-          (ip === "127.0.0.1" ? " (this PC only)" : state.ips.includes(ip) ? "" : " (unavailable)") +
+          (ip === "127.0.0.1"
+            ? " (this PC only)"
+            : state.ips.includes(ip)
+              ? ""
+              : " (unavailable)") +
           "</option>",
       )
       .join("") +
@@ -113,6 +117,18 @@ function settings() {
       !c.startup,
     ) +
     "</div>" +
+    '<h2 class="group">Library backup</h2><div class="panel"><div class="setting">' +
+    icon("folder") +
+    "<div><h3>Folders, matches and edits</h3><p>Save trusted JSON locally. Links, playback history, videos and reels are excluded.</p></div>" +
+    btn("backup", "Back up", null, "", dirty()) +
+    btn(
+      "restore",
+      "Restore",
+      null,
+      "",
+      dirty() || state.sharing || state.progress.busy || !!state.rendering,
+    ) +
+    "</div></div>" +
     updatePanel() +
     '<p class="footnote">Closing the window keeps Cineso running. Right-click the tray icon to quit.</p><p class="footnote">Cineso is independent of Nuvio and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>' +
     '<footer class="sticky"><p id="pending"></p>' +

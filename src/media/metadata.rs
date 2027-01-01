@@ -15,6 +15,10 @@ pub struct Track {
 
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
 pub struct Media {
+    #[serde(default)]
+    pub recorded: String,
+    #[serde(default)]
+    pub portrait: bool,
     pub width: u32,
     pub height: u32,
     pub codec: String,
@@ -146,7 +150,22 @@ pub fn parse(data: &Value) -> Result<Media> {
             .map(track)
             .collect()
     };
+    let rotated = v["side_data_list"].as_array().is_some_and(|items| {
+        items
+            .iter()
+            .any(|item| item["rotation"].as_i64().unwrap_or(0) % 180 != 0)
+    });
     Ok(Media {
+        recorded: [
+            &data["format"]["tags"]["creation_time"],
+            &v["tags"]["creation_time"],
+            &data["format"]["tags"]["com.apple.quicktime.creationdate"],
+        ]
+        .into_iter()
+        .find_map(Value::as_str)
+        .unwrap_or_default()
+        .to_owned(),
+        portrait: if rotated { w > h } else { h > w },
         width: w,
         height: h,
         codec: codec(v),

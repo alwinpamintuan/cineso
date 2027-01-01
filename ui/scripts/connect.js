@@ -1,6 +1,8 @@
 function status() {
   return (
-    '<div class="status"><i class="dot"></i>' + (state.sharing ? "Sharing" : "Not sharing") + "</div>"
+    '<div class="status"><i class="dot"></i>' +
+    (state.sharing ? "Sharing" : "Not sharing") +
+    "</div>"
   );
 }
 function connect() {
@@ -18,6 +20,7 @@ function connect() {
     "</h2></div>" +
     btn("copy", "Copy add-on link", "copy", "primary", !state.sharing) +
     "</div>" +
+    personalLinks() +
     (local
       ? '<div class="notice">' +
         icon("alert") +

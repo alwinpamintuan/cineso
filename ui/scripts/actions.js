@@ -64,7 +64,11 @@ function editAction(a, b) {
   if (a === "addRow" || a.startsWith("preset:")) {
     const rule = a.split(":")[1] || "";
     const name =
-      rule === "new" ? "Recently added" : rule ? collections.find((x) => x[0] === rule)[1] : "New row";
+      rule === "new"
+        ? "Recently added"
+        : rule
+          ? collections.find((x) => x[0] === rule)[1]
+          : "New row";
     draft.rows.push({
       id: "r" + crypto.getRandomValues(new Uint32Array(2)).join("-"),
       name,
@@ -88,6 +92,7 @@ function editAction(a, b) {
     const paths = sources(draft),
       f = paths.splice(i, 1)[0];
     if (!paths.length && state.config.folder) return toast("Add a replacement folder first");
+    if (draft.sources) delete draft.sources[f];
     draft.folder = paths.shift() || "";
     draft.extra = paths;
     draft.rows = draft.rows.filter((r) => r.source !== f);

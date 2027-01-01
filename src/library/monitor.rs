@@ -1,7 +1,7 @@
 use crate::{
     config::{self, Settings},
     library::{self, Shared, catalog},
-    media::inspection,
+    media::{artwork, inspection, tool_path},
 };
 use anyhow::Result;
 use notify::{RecursiveMode, Watcher};
@@ -21,6 +21,7 @@ pub struct Progress {
     pub watching: bool,
     pub busy: bool,
     pub probe: bool,
+    pub ffmpeg: bool,
     pub pending: usize,
     pub warning: String,
     pub valid: bool,
@@ -57,15 +58,32 @@ impl Monitor {
             let client = catalog::client().ok();
             let db = config::open(&config::profile(&root)).ok();
             let legacy = root.join("NuvioShare/artwork");
+            let dir = config::profile(&root);
+            let cache = dir.join("artwork");
+            let mut inventory = super::scan::Inventory::default();
+            let paths = s.folders().cloned().collect::<Vec<_>>();
+            let dirty = Arc::new(std::sync::Mutex::new(Vec::<PathBuf>::new()));
+            let mut full = Instant::now();
+            progress.ffmpeg = tool_path("ffmpeg.exe").is_some();
             while !stop.load(Ordering::Acquire) {
                 for folder in s.folders() {
                     if watches.contains_key(folder) {
                         continue;
                     }
                     let events = tx.clone();
+                    let changes = dirty.clone();
                     if let Ok(mut w) =
                         notify::recommended_watcher(move |ev: notify::Result<notify::Event>| {
                             if !matches!(ev,Ok(ref e) if e.kind.is_access()) {
+                                let mut pending = changes.lock().unwrap();
+                                if let Ok(event) = ev
+                                    && !event.paths.is_empty()
+                                    && pending.len() < 256
+                                {
+                                    pending.extend(event.paths);
+                                } else {
+                                    pending.push(PathBuf::new());
+                                }
                                 let _ = events.try_send(());
                             }
                         })
@@ -79,7 +97,41 @@ impl Monitor {
                 progress.watching = watches.len() == s.folders().count();
                 report(progress.clone());
                 let mut run = || -> Result<()> {
-                    let mut index = library::scan_all(s.folders())?;
+                    let mut changes = std::mem::take(&mut *dirty.lock().unwrap());
+                    if full.elapsed() > Duration::from_secs(120)
+                        || changes.iter().any(|p| {
+                            !p.is_absolute() || !paths.iter().any(|root| p.starts_with(root))
+                        })
+                    {
+                        changes.clear();
+                    }
+                    if changes.is_empty() {
+                        full = Instant::now();
+                    }
+                    if let Ok(private) = std::fs::canonicalize(&dir) {
+                        let protected = PathBuf::from(private.to_string_lossy().to_lowercase());
+                        for p in &paths {
+                            if let Ok(root) = library::root(p) {
+                                anyhow::ensure!(
+                                    !PathBuf::from(root.to_string_lossy().to_lowercase())
+                                        .starts_with(&protected),
+                                    "Choose media outside the Cineso profile."
+                                );
+                            }
+                        }
+                    }
+                    let mut index = inventory.scan(&paths, &s.sources, &changes)?;
+                    let db_ref = db.as_ref().ok_or_else(|| {
+                        anyhow::anyhow!("Cannot open the local library database.")
+                    })?;
+                    let publish = |raw: &library::Library| -> Result<()> {
+                        if !stop.load(Ordering::Acquire) {
+                            let snapshot =
+                                super::personal::snapshot(raw.clone(), &s, db_ref, &dir)?;
+                            *lib.write().unwrap() = Arc::new(snapshot);
+                        }
+                        Ok(())
+                    };
                     let mut pending = Vec::new();
                     let mut probes = Vec::new();
                     let exe = inspection::probe_path();
@@ -107,9 +159,19 @@ impl Monitor {
                         && let Some(db) = &db
                     {
                         for (i, movie) in index.movies.iter_mut().enumerate() {
-                            if catalog::restore(db, &legacy, movie)? {
+                            if !movie.meta["personal"].is_string()
+                                && catalog::restore(db, &legacy, movie)?
+                            {
                                 pending.push(i);
                             }
+                        }
+                    }
+                    let mut art_jobs = false;
+                    for m in &mut index.movies {
+                        if (m.meta["personal"].is_string() && progress.ffmpeg)
+                            || (s.online && !m.meta["personal"].is_string())
+                        {
+                            art_jobs |= artwork::cache(&cache, m, None, false)?;
                         }
                     }
                     progress.valid = true;
@@ -124,8 +186,8 @@ impl Monitor {
                     } else {
                         String::new()
                     };
-                    *lib.write().unwrap() = Arc::new(index.clone());
-                    progress.busy = !pending.is_empty() || !probes.is_empty();
+                    publish(&index)?;
+                    progress.busy = art_jobs || !pending.is_empty() || !probes.is_empty();
                     report(progress.clone());
                     if let (Some(exe), Some(db)) = (&exe, &db) {
                         let mut last = Instant::now();
@@ -136,7 +198,7 @@ impl Monitor {
                             inspection::update(db, exe, &mut index.movies[i].versions[j])?;
                             progress.pending -= 1;
                             if last.elapsed() > Duration::from_secs(2) {
-                                *lib.write().unwrap() = Arc::new(index.clone());
+                                publish(&index)?;
                                 report(progress.clone());
                                 last = Instant::now();
                             }
@@ -148,7 +210,7 @@ impl Monitor {
                         for m in &mut index.movies {
                             inspection::sort(m)
                         }
-                        *lib.write().unwrap() = Arc::new(index.clone());
+                        publish(&index)?;
                     }
                     if s.online {
                         if let (Some(client), Some(db)) = (&client, &db) {
@@ -164,7 +226,7 @@ impl Monitor {
                                     break;
                                 }
                                 if last.elapsed() > Duration::from_secs(2) {
-                                    *lib.write().unwrap() = Arc::new(index.clone());
+                                    publish(&index)?;
                                     report(progress.clone());
                                     last = Instant::now();
                                 }
@@ -180,7 +242,38 @@ impl Monitor {
                                     .into()
                         }
                     }
-                    *lib.write().unwrap() = Arc::new(index);
+                    let mut last = Instant::now();
+                    let mut misses = 0;
+                    for m in 0..index.movies.len() {
+                        if stop.load(Ordering::Acquire) {
+                            return Ok(());
+                        }
+                        if rx.try_recv().is_ok() {
+                            let _ = tx.try_send(());
+                            break;
+                        }
+                        let private = index.movies[m].meta["personal"].is_string();
+                        if (private && !progress.ffmpeg) || (!private && (!s.online || misses >= 2))
+                        {
+                            continue;
+                        }
+                        if artwork::cache(&cache, &mut index.movies[m], client.as_ref(), true)
+                            .is_err()
+                        {
+                            if !private {
+                                misses += 1;
+                            }
+                            if progress.warning.is_empty() {
+                                progress.warning="Some artwork is unavailable. You can choose covers in the library.".into();
+                            }
+                        }
+                        if last.elapsed() > Duration::from_secs(3) {
+                            publish(&index)?;
+                            report(progress.clone());
+                            last = Instant::now();
+                        }
+                    }
+                    publish(&index)?;
                     Ok(())
                 };
                 if let Err(e) = run() {

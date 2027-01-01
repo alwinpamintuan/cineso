@@ -3,6 +3,7 @@ mod activity;
 mod app;
 mod idle;
 mod ipc;
+mod studio;
 mod tray;
 mod window;
 
@@ -32,6 +33,9 @@ enum Msg {
     Progress(u64, monitor::Progress),
     Compared(u64, String, Result<bool>),
     Folder(String),
+    Studio(u64, Result<Value>),
+    Rendering(String),
+    Rendered(Result<()>),
     Matched(u64, Result<String>),
     Show,
 }
@@ -44,6 +48,7 @@ fn post(proxy: &Proxy, event: Msg) {
 struct App {
     dashboard: activity::Dashboard,
     update: updates::Status,
+    reel: Option<(String, Arc<AtomicBool>)>,
     comparison: Option<(String, Arc<AtomicBool>)>,
     results: std::collections::HashMap<String, bool>,
     root: PathBuf,
@@ -80,6 +85,7 @@ fn run() -> Result<()> {
     let mut app = App {
         update,
         comparison: None,
+        reel: None,
         results: Default::default(),
         auto: startup && s.auto_share,
         dashboard: activity::Dashboard::load(&db)?,
@@ -209,6 +215,30 @@ fn run() -> Result<()> {
                 }
                 Err(e) => app.error = e.to_string(),
             },
+            Event::UserEvent(Msg::Studio(n, result)) if n == app.serial => {
+                match result {
+                    Ok(data) => send(&view, "studio", data),
+                    Err(e) => send(&view, "studio", json!({"failure":e.to_string()})),
+                }
+                return;
+            }
+            Event::UserEvent(Msg::Rendering(status)) => {
+                if let Some((text, _)) = &mut app.reel {
+                    *text = status
+                }
+            }
+            Event::UserEvent(Msg::Rendered(result)) => {
+                app.reel = None;
+                match result {
+                    Ok(()) => {
+                        send(&view, "toast", json!("Reel created"));
+                        if let Some(m) = &app.monitor {
+                            let _ = m.refresh.try_send(());
+                        }
+                    }
+                    Err(e) => app.error = e.to_string(),
+                }
+            }
             Event::UserEvent(Msg::Folder(path)) => {
                 send(&view, "folder", json!(path));
                 return;
@@ -219,7 +249,9 @@ fn run() -> Result<()> {
                     return;
                 };
                 if msg["action"] == "restartUpdate" {
-                    if !updates::can_restart(app.server.is_some(), app.auto, &app.update) {
+                    if app.reel.is_some()
+                        || !updates::can_restart(app.server.is_some(), app.auto, &app.update)
+                    {
                         send(&view, "toast", json!("Updates wait until sharing is off."));
                         return;
                     }
@@ -235,6 +267,11 @@ fn run() -> Result<()> {
                         Err(err) => app.update = updates::Status::error(err),
                     }
                     send(&view, "state", app.snapshot());
+                    return;
+                }
+                if msg["action"] == "quit" && app.reel.is_some() {
+                    app.error = "Finish or cancel the current reel before quitting.".into();
+                    post(&app.proxy, Msg::Show);
                     return;
                 }
                 if msg["action"] == "quit" {

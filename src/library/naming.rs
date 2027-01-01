@@ -17,7 +17,7 @@ static TAG: LazyLock<Regex> = LazyLock::new(|| {
 });
 static EXTRA: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?i)\b(trailer|sample|featurette|extras?|deleted scenes?|(cd|disc|disk|part) *\d+)\b",
+        r"(?i)\b(trailer|bonus|sample|featurette|extras?|deleted scenes?|(cd|disc|disk|part) *\d+)\b",
     )
     .unwrap()
 });
@@ -139,6 +139,59 @@ pub(super) fn tv_title(stem: &str, path: &Path) -> Option<TvTitle> {
         year.map_or("", |m| m.as_str()).into(),
         (num..=end).map(|e| (season, e)).collect(),
     ))
+}
+
+pub(super) fn edition(stem: &str) -> (String, String) {
+    static CUT: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)\{edition-([^}]{1,60})\}|\b(director'?s[ ._-]+cut|extended(?:[ ._-]+(?:cut|edition))?|theatrical(?:[ ._-]+cut)?|final[ ._-]+cut|unrated|special[ ._-]+edition)\b").unwrap()
+    });
+    static BONUS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)\b(trailer|bonus|deleted[ ._-]+scenes?|featurette|extras?|sample)\b")
+            .unwrap()
+    });
+    let standard = stem.replace('_', " ");
+    if let Some(hit) = BONUS.find(&standard) {
+        return (stem.into(), hit.as_str().replace(['.', '_'], " "));
+    }
+    if let Some(hit) = CUT.captures(&standard) {
+        let name = hit
+            .get(1)
+            .or_else(|| hit.get(2))
+            .unwrap()
+            .as_str()
+            .replace(['.', '_'], " ");
+        return (CUT.replace(&standard, " ").into_owned(), name);
+    }
+    (stem.into(), String::new())
+}
+
+// Absolute numbering is opt-in. Episode counts are supplied per anime folder.
+pub(super) fn absolute(stem: &str, path: &Path, src: &crate::config::Source) -> Option<TvTitle> {
+    if !matches!(src.kind.as_str(), "anime" | "shows") {
+        return None;
+    }
+    static ABS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)^(?:\[[^\]]+\]\s*)?(?:(.+?)\s+-\s+)?(?:ep?\.?\s*)?(\d{1,4})(?:v\d+)?(?:$|[ ._\[-])").unwrap()
+    });
+    let hit = ABS.captures(stem)?;
+    let mut ep: u32 = hit[2].parse().ok()?;
+    if ep == 0 {
+        return None;
+    }
+    let title = hit
+        .get(1)
+        .map(|v| v.as_str())
+        .unwrap_or(path.parent()?.file_name()?.to_str()?)
+        .replace(['.', '_'], " ");
+    let mut season = 1;
+    for &n in &src.seasons {
+        if ep <= n {
+            break;
+        }
+        ep -= n;
+        season += 1;
+    }
+    Some((title, String::new(), vec![(season, ep)]))
 }
 
 #[cfg(test)]

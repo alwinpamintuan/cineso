@@ -8,7 +8,7 @@ Download **Cineso.exe** from [GitHub Releases](https://github.com/alwinpamintuan
 
 ### First connection
 
-1. Add a local folder or Windows share in **Organize** and save. Wait for the first scan.
+1. Add a local folder or Windows share in **Organize**, choose a library type and save. For family videos, follow [Personal libraries](#personal-libraries). Wait for the first scan.
 2. In **Settings**, select the PC’s private IPv4 address. Enable **Match movies and shows** for Nuvio search.
 3. Choose **Start sharing** and copy the add-on link in **Connect**. In Nuvio’s add-on manager, install an add-on by URL and paste the link.
 4. Play a title from a Cineso row or search for a matched movie or episode. Each version appears as its own stream.
@@ -53,9 +53,56 @@ Stop sharing in Cineso to edit folders. Choose **Organize → Add folder**, or e
 
 The default rows are Movies and TV shows. You can rename, reorder, hide, delete or add rows and choose a content type, folder and sort order for each. Try a TV row sorted by last modification time, or a movie row for a specific archive. Save the changes. Only rows with titles are shown in the Windows library. Nuvio may cache the add-on manifest or keep its own row order.
 
-A row only controls browsing. Every video in a shared folder remains available through the same private link. A matched title can contain versions from several folders. To remove access, remove the folder from Cineso and save. Cineso never deletes media.
+A row only controls browsing. The main link covers movies, TV shows and anime. Each shared personal folder uses a separate link that grants access to that whole folder. A matched title can contain versions from several folders. To remove access, remove the folder from Cineso and save. Cineso never deletes media.
+
+## Personal libraries
+
+Before saving a new folder in **Organize**, choose how Cineso should read it. Existing folders stay on **Movies and TV** after upgrading. Review any personal footage you previously added to the main library. Changing its type prevents future matching and removes it from the main add-on. It cannot recall old searches, cached player metadata or already downloaded files.
+
+| Type | What appears in Memories |
+| --- | --- |
+| Personal films | One title per file, even if two names look like different resolutions of one film |
+| Memories | A timeline plus albums by relative subfolder. Loose clips at the root form an album for each recording date |
+| Other videos | Individual videos labeled with their relative folder and filename |
+
+1. If sharing is running, wait until playback finishes and stop sharing. Choose **Organize → Add folder**, or enter a Windows share path. Select a type and **Save changes**. Pick distinct folders. A folder already contains all its subfolders.
+2. Open **Memories**. Filter **Timeline** by folder or year. **On This Day** finds clips from the same month and day in previous years using the PC’s calendar. Use the star to save favorites. A missing recording tag falls back to a date in the filename and then the file modification date. Edit the date to correct it.
+3. Select **Edit details** on a clip to change its title, album, recording date, description, location or artwork. Use the same album name to group clips within one source. Empty overrides restore automatic details. **Export JSON** saves portable metadata and selected artwork. **Import JSON** previews it for the current title before saving.
+4. To watch on TV, enable **Share through a separate link** on that folder, save and start sharing. Open **Connect → Personal links** and copy the correct link into Nuvio. Albums appear as series with each clip as an episode. Reels and individual clips appear as movies.
+
+### Personal access
+
+Each personal folder starts local to this PC. Cineso skips external title and artwork searches for its files. Enabling personal search lets its add-on return results to Nuvio. **Save history** also requires the global streaming history switch. Both options start off. The live dashboard still reports active traffic. History and search switches do not limit access to the video files.
+
+Anyone on your network with a personal link can read that entire source, including descriptions, locations, filenames, captions and artwork. Keep sensitive footage in separate unshared folders. The network connection is unencrypted. Nuvio or another player may cache data or sync links, queries and watch progress. Stop sharing and reset a personal link in **Connect**, or disable access and save in **Organize**, to revoke it.
+
+Cineso derives personal IDs from the folder and relative path. Renaming the display title preserves the ID. Moving or renaming files can change it. A clip keeps its album episode number when another clip arrives or is removed. Gaps may remain. The reel follows recording order even when an older clip joins later.
+
+## Cover Studio and Memory Reels
+
+Cineso uses a local **FFprobe** for recording dates, duration, orientation and tracks. **FFmpeg** supplies automatic stills, frame selection and reel creation. Use a trusted build including libx264 and AAC. Put both executables beside Cineso.exe or install them on PATH, then relaunch Cineso. These tools are optional and distributed separately. You can still assign a JPEG or PNG up to 8 MB without them.
+
+- In **Edit details → Cover Studio**, scrub to a frame, preview it and use it as a cover or backdrop. For an album the slider uses its first clip. Choose **Save details** to apply the selection.
+- In **Memories → Albums**, open an album after inspection finishes. **Create memory reel** renders a new 720p MP4 with stereo audio, padding portrait clips and adding silence when needed. Keep free disk space available for the segments and final file. You can cancel from Memories.
+- Use **Play reel** to launch the Windows default MP4 player. The finished file also appears in **Reels** and the folder’s personal add-on. Changes to the source files, order or membership can require a new render.
+
+The originals stay in place. Generated artwork and reels remain in the local Cineso profile under `artwork` and `.reels`. Removing a folder from sharing leaves cached files and previous history on the PC. Keep that profile private.
+
+## Match Studio
+
+For a commercial movie or series, enable matching and open its page. Choose **Match Studio** or **Match title**, enter a search, compare posters and years, then select a result and **Lock match**. You can also enter an IMDb or TMDB ID. **Use automatic** clears the lock. Local **Edit details** overrides apply on top of matched metadata. Assign the same franchise name to display related titles together on their desktop detail pages.
+
+Movie and show posters, backgrounds and logos are cached on disk when available. Keep matching enabled to load stored catalog results when offline. Artwork that has never downloaded and some episode stills may still need internet access.
+
+## Backup and restore
+
+In **Settings → Library backup**, save a new JSON file. It contains folder paths, types, rows, matches, local edits, custom artwork and album episode numbers. It excludes link keys, device names, history, generated reels, video files and automatic artwork caches. Store it privately. Exports require a new filename and are limited to 256 MB.
+
+Back up the current library first. Wait for scanning and rendering to finish, stop sharing and select **Restore**. Use a trusted Cineso export. Restore replaces the library configuration, matches and edits in one database transaction. It rotates the main link, clears all personal links and turns off automatic sharing and online matching. Review the paths and settings before enabling either. Reinstall the new links in Nuvio. Keep paths unchanged for the closest match to saved local IDs.
 
 ## Group movie versions
+
+Include `Theatrical`, `Extended Cut`, `Director's Cut` or `{edition-Restoration}` alongside the title, year and resolution. Cineso labels the editions in stream choices. Keep supplemental files in `Extras`, `Bonus`, `Trailers` or `Featurettes` so they stay separate from the feature.
 
 Keep the movie name and year the same across copies. Include the resolution in the filename so you can distinguish versions even before media inspection finishes.
 
@@ -88,6 +135,8 @@ Cineso recognizes PQ, HLG, HDR10+ and Dolby Vision when the corresponding metada
 
 ## External subtitles
 
+When a directory has exactly one video, a language-only sidecar in its `Subs` or `Subtitles` subfolder also works, for example `Subs/English.srt`. For multiple videos, include the matching filename.
+
 Give each subtitle the same base name as its video. Put it beside the file or in a **Subs** or **Subtitles** subfolder. Include the resolution when the video name includes it. Optional language, forced and SDH tags help identify tracks.
 
     Example.S01E02.1080p.mkv
@@ -102,7 +151,7 @@ Cineso sends external tracks with the corresponding stream. Select the track in 
 
 - **Missing episodes** checks seasons you have started against known release dates in UTC. When release dates are unavailable it checks gaps up to the last local episode. Specials and completely absent seasons are excluded.
 - **Possible duplicates** groups files of the same size. Choose a reference in groups of three or more. **Compare** checks the bytes until a difference is found or both files end. You can cancel it. Comparing large files on a NAS may take time. Cineso never removes files.
-- **Unmatched titles** opens the same manual ID editor used in the library. Online matching must be enabled.
+- **Unmatched titles** opens the same Match Studio editor used in the library. Online matching must be enabled.
 - **Inspection issues** lists files FFprobe could not read. Use Explorer to check incomplete copies or network access.
 
 ## Naming episodes
@@ -116,13 +165,13 @@ Use a consistent series name and include the premiere year for shows with the sa
     Example Show (2023) 1x02.mkv
     Example Show (2023) S01E03-E04.mkv
 
-The first two files are separate choices for one episode. A double episode points both episode entries to the full file, without chapter offsets. Season 0 is for specials. Bare episode numbers need a season folder under a show folder. Absolute anime numbering and date-only episode names are not automatically mapped. Use season and episode numbers matching the catalog.
+The first two files are separate choices for one episode. A double episode points both episode entries to the full file, without chapter offsets. Season 0 is for specials. For a mixed library, put bare numbers in a season folder under a show folder. Choose **Anime** on a dedicated folder to map absolute numbering. For a series with 12 episodes in season 1 and 24 in season 2, enter `12, 24` in **Episodes per completed season**. Cineso reads `Series - 014 [720p].mkv` as S02E02. Use separate anime roots for different season lengths. Date-only names need explicit episode numbers. Use season and episode numbers matching the catalog.
 
 ## Find local videos in Nuvio
 
 Turn on **Match movies and shows** in Settings. Search for a title in Nuvio. For TV, open the season and episode, then select a Cineso stream. The add-on supports IMDb and TMDB series identifiers with season and episode numbers. Other identifiers or alternate episode numbering may not match. You can also open the Cineso rows directly.
 
-The Windows show page lists episodes on disk. Pick a season and expand an episode to see its files. Use **Edit match** or **Match title** to enter a full series or movie ID such as tt11280740 or tmdb:95396. A manual match affects all versions grouped under that title. **Use automatic** clears the override. **Needs matching** appears at the bottom of the library when matching is on and a title has no ID.
+The Windows show page lists episodes on disk. Pick a season and expand an episode to see its files. Use **Match Studio** or **Match title** to enter a full series or movie ID such as tt11280740 or tmdb:95396. A manual match affects all versions grouped under that title. **Use automatic** clears the override. **Needs matching** appears at the bottom of the library when matching is on and a title has no ID.
 
 Matching sends title searches and movie or series IDs to Nuvio Catalog. The Windows app loads images from TMDB and caches metadata in SQLite. Artwork may require an internet connection. Without matching, browse local rows by filename.
 

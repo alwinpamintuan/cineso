@@ -2,13 +2,14 @@
 function pending() {
   if (!$("#pending")) return;
   $("#pending").textContent = folderChanged()
-    ? "These folders will use the current private link."
+    ? "Check library types and access before saving."
     : draft.ip !== state.config.ip || draft.port !== state.config.port
       ? "Update your add-on link after saving."
       : dirty()
         ? "Unsaved changes"
         : "";
-  for (const b of document.querySelectorAll("footer.sticky button")) b.disabled = !dirty() || waiting;
+  for (const b of document.querySelectorAll("footer.sticky button"))
+    b.disabled = !dirty() || waiting;
 }
 
 function render() {
@@ -23,7 +24,10 @@ function render() {
     scrolls = [...document.querySelectorAll(".strip")].map((x) => x.scrollLeft);
   document.body.dataset.page = page;
   $("nav").innerHTML = Object.entries(pages)
-    .map(([k, t]) => `<button data-do="${k}" ${page === k ? 'aria-current="page"' : ""}>${t}</button>`)
+    .filter(([k]) => k !== "memories" || personalPaths(c).length)
+    .map(
+      ([k, t]) => `<button data-do="${k}" ${page === k ? 'aria-current="page"' : ""}>${t}</button>`,
+    )
     .join("");
   markActivity();
   $("#server").className = s.sharing ? "on" : "";
@@ -43,37 +47,45 @@ function render() {
   $("header").innerHTML =
     page === "library"
       ? ""
-      : page === "activity"
-        ? head("Activity", "Streams from this PC", activityTabs())
-        : page === "settings"
-          ? head("Settings", "Matching, connection and Windows preferences.")
-          : page === "organize"
-            ? head("Organize", "Choose your folders and arrange the rows on your home screen.")
-            : page === "health"
-              ? head(
-                  "Library health",
-                  count(s.movies.length, "title") + " in your library",
-                  btn(
-                    "refresh",
-                    s.progress.busy ? "Scanning…" : "Rescan",
-                    "refresh",
-                    "",
-                    s.progress.busy,
-                  ),
-                )
-              : head("Connect", "Play your local files in Nuvio.");
+      : page === "memories"
+        ? head(
+            "Memories",
+            "Personal films and family videos",
+            btn("organize", "Manage folders", "folder"),
+          )
+        : page === "activity"
+          ? head("Activity", "Streams from this PC", activityTabs())
+          : page === "settings"
+            ? head("Settings", "Matching, connection and Windows preferences.")
+            : page === "organize"
+              ? head("Organize", "Choose your folders and arrange the rows on your home screen.")
+              : page === "health"
+                ? head(
+                    "Library health",
+                    count(s.movies.length, "title") + " in your library",
+                    btn(
+                      "refresh",
+                      s.progress.busy ? "Scanning…" : "Rescan",
+                      "refresh",
+                      "",
+                      s.progress.busy,
+                    ),
+                  )
+                : head("Connect", "Play your local files in Nuvio.");
   $("#content").innerHTML =
     page === "library"
       ? library()
-      : page === "activity"
-        ? activityPage()
-        : page === "organize"
-          ? organize()
-          : page === "settings"
-            ? settings()
-            : page === "health"
-              ? healthPage()
-              : connect();
+      : page === "memories"
+        ? memories()
+        : page === "activity"
+          ? activityPage()
+          : page === "organize"
+            ? organize()
+            : page === "settings"
+              ? settings()
+              : page === "health"
+                ? healthPage()
+                : connect();
   for (const id of opened) {
     const el = document.getElementById(id);
     if (el) el.open = true;
@@ -84,16 +96,24 @@ function render() {
     ? document.getElementById(oldId)
     : action
       ? [...document.querySelectorAll("[data-do]")].find(
-          (b) => b.dataset.do === action && b.dataset.key === key && b.dataset.id === focus.dataset.id,
+          (b) =>
+            b.dataset.do === action && b.dataset.key === key && b.dataset.id === focus.dataset.id,
         )
       : null;
   if (el) {
     el.focus({ preventScroll: true });
-    if (pos != null) el.setSelectionRange(pos, pos);
+    if (pos != null && el.setSelectionRange) el.setSelectionRange(pos, pos);
   }
 }
 
 window.receive = (type, msg) => {
+  if (type === "studio") return studioReply(msg);
+  if (type === "restored") {
+    page = "organize";
+    waiting = false;
+    applied = true;
+    return;
+  }
   if (type === "activity") return updateActivity(msg);
   if (type === "toast") return toast(msg);
   if (type === "folder") {
@@ -122,6 +142,14 @@ window.receive = (type, msg) => {
     waiting = false;
     $("main").scrollTop = 0;
   }
+  if (
+    !state &&
+    personalPaths(msg.config).length === sources(msg.config).length &&
+    msg.config.folder
+  )
+    page = "memories";
+  if (page === "memories" && !personalPaths(msg.config).length) page = "library";
+  if (msg.error && $("#studio").open) messageStudio(msg.error);
   state = msg;
   render();
 };

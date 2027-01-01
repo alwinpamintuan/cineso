@@ -2,6 +2,7 @@
 pub mod activity;
 mod addon;
 mod playback;
+mod private;
 mod routes;
 
 use crate::{

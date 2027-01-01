@@ -13,6 +13,8 @@ pub type Shared = Arc<RwLock<Arc<Library>>>;
 pub struct Library {
     pub unavailable: Vec<String>,
     pub movies: Vec<Movie>,
+    pub private: std::collections::BTreeMap<String, Library>,
+    pub artwork: PathBuf,
     pub skipped: usize,
 }
 
@@ -34,6 +36,9 @@ pub struct Video {
     pub id: String,
     pub name: String,
     pub quality: String,
+    pub edition: String,
+    #[serde(skip)]
+    pub private_history: Option<bool>,
     pub size: u64,
     pub media: Option<Media>,
     pub subtitles: Vec<Sidecar>,

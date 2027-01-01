@@ -6,9 +6,22 @@ use wry::{WebContext, WebView, WebViewBuilder};
 
 pub(super) fn webview(window: &Window, app: &App) -> Result<WebView> {
     let mut ctx = WebContext::new(Some(config::profile(&app.root).join("WebView")));
+    let art = cineso::media::artwork::directory(&app.root);
     let html = include_str!(concat!(env!("OUT_DIR"), "/index.html"));
     let proxy = app.proxy.clone();
     Ok(WebViewBuilder::new_with_web_context(&mut ctx)
+        .with_custom_protocol("cineso".into(), move |_, request| {
+            let response = wry::http::Response::builder()
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Cache-Control", "no-store");
+            match cineso::media::artwork::read(&art, request.uri().path().trim_start_matches('/')) {
+                Ok((mime, data)) => response
+                    .header("Content-Type", mime)
+                    .body(data.into())
+                    .unwrap(),
+                Err(_) => response.status(404).body(Vec::<u8>::new().into()).unwrap(),
+            }
+        })
         .with_html(html)
         .with_background_color((20, 20, 24, 255))
         .with_navigation_handler(|u| u == "about:blank" || u.starts_with("data:text/html"))

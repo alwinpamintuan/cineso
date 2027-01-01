@@ -100,12 +100,26 @@ pub fn assign(titles: &mut [Movie], files: Vec<PathBuf>) {
                         .is_some_and(|part| part.starts_with(['.', ' ', '-', '_', '[', '(']))
             })
             .max_by_key(|(s, _, _)| s.len());
-        let Some((base, i, j)) = best else { continue };
+        // A language-only file in Subs is unambiguous for one video.
+        let simple = extra
+            && name
+                .split(['.', '-', '_', ' '])
+                .next()
+                .and_then(language)
+                .is_some();
+        let fallback = dir
+            .parent()
+            .and_then(|p| folders.get(p))
+            .filter(|items| simple && items.len() == 1)
+            .map(|items| &items[0]);
+        let Some((base, i, j)) = best.or(fallback) else {
+            continue;
+        };
         let v = &mut titles[*i].versions[*j];
         if !path.starts_with(&v.root) {
             continue;
         }
-        let parts = name[base.len()..]
+        let parts = name[if best.is_none() { 0 } else { base.len() }..]
             .split(|c: char| !c.is_alphanumeric())
             .filter(|s| !s.is_empty())
             .collect::<Vec<_>>();
