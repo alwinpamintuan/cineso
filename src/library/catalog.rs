@@ -91,6 +91,9 @@ fn search(client: &Client, query: &str, title: &str, year: &str, kind: &str) -> 
 }
 
 fn compact(mut data: Value, mut ids: Vec<String>) -> Result<Value> {
+    if let Some(imdb) = data["imdb_id"].as_str().filter(|id| id.starts_with("tt")) {
+        ids.push(imdb.to_owned());
+    }
     if let Some(links) = data["links"].as_array() {
         for link in links.iter().filter(|l| l["category"] == "source") {
             if let Some(url) = link["url"].as_str() {
@@ -271,6 +274,15 @@ pub fn manual(db: &Connection, local: &str, id: &str, kind: &str) -> Result<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn imdb_alias_can_come_from_metadata_without_source_links() {
+        let data = compact(json!({"imdb_id":"tt0133093"}), vec!["tmdb:603".into()]).unwrap();
+        let ids = data["_ids"].as_array().unwrap();
+        assert!(ids.contains(&json!("tt0133093")));
+        assert!(ids.contains(&json!("tmdb:603")));
+    }
+
     #[test]
     #[ignore]
     fn live() {

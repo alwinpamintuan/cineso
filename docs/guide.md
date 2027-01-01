@@ -108,6 +108,12 @@ The Windows show page lists episodes on disk. Pick a season and expand an episod
 
 Matching sends title searches and movie or series IDs to Nuvio Catalog. The Windows app loads images from TMDB and caches metadata in SQLite. Artwork may require an internet connection. Without matching, browse local rows by filename.
 
+### Continue Watching
+
+With matching enabled, Cineso uses the movie or show’s IMDb ID when available and its TMDB ID otherwise. TV episodes also include the season and episode numbers. A Cineso row and a Nuvio search result with the same ID share one progress record, even if you switch between 1080p and 2160p. Unmatched files keep their local IDs.
+
+After upgrading from 0.4.0, refresh the Cineso rows in Nuvio if they still show older entries. Older links still work. Cineso cannot merge existing Nuvio history. Check the resume position you want to keep before dismissing an old duplicate.
+
 ## Privacy and maintenance
 
 HTTP is unencrypted. Anyone on the network with the link can read your shared videos and their matched subtitles. Only use a trusted private network. Never forward the port to the internet. Your player may sync the link to your account. **Connect → Reset link** rotates the private key for this profile. If you ran an older preview with a separate profile, stop or reset that server too.

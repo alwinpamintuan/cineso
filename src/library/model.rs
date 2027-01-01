@@ -96,28 +96,59 @@ impl Movie {
         }
     }
 
+    /// Nuvio keys watch progress by title ID. Cached aliases can be in any order.
+    /// Keep self.id stable for local matches, old links and the desktop library.
+    pub fn catalog_id(&self) -> &str {
+        self.ids
+            .iter()
+            .find(|id| id.starts_with("tt"))
+            .or_else(|| self.ids.iter().find(|id| id.starts_with("tmdb:")))
+            .map_or(&self.id, String::as_str)
+    }
+
+    pub(crate) fn matches_id(&self, id: &str) -> bool {
+        self.id == id
+            || self.ids.iter().any(|alias| alias == id)
+            || self.versions.iter().any(|video| video.id == id)
+    }
+
+    pub(crate) fn preview(&self) -> Value {
+        let mut meta = self.meta.clone();
+        let id = self.catalog_id();
+        meta["id"] = json!(id);
+        if id.starts_with("tt") {
+            meta["imdb_id"] = json!(id);
+        }
+        meta
+    }
+
     pub fn episodes(&self) -> Vec<Value> {
+        self.episodes_with(std::iter::empty())
+    }
+
+    fn episodes_with<'a>(&'a self, others: impl Iterator<Item = &'a Self>) -> Vec<Value> {
         use std::collections::{BTreeSet, HashMap};
-        let info: HashMap<_, _> = self
-            .episode_info
-            .iter()
-            .filter_map(|v| {
-                Some((
-                    (v["season"].as_u64()? as u32, v["episode"].as_u64()? as u32),
-                    v,
-                ))
-            })
-            .collect();
-        let local: BTreeSet<_> = self
-            .versions
-            .iter()
-            .flat_map(|v| v.episodes.iter().copied())
-            .collect();
+        let id = self.catalog_id();
+        let mut info = HashMap::new();
+        let mut local = BTreeSet::new();
+        // Separate filename groups can be matched to the same show.
+        for show in std::iter::once(self).chain(others) {
+            for video in &show.versions {
+                local.extend(video.episodes.iter().copied());
+            }
+            for item in &show.episode_info {
+                if let (Some(season), Some(episode)) =
+                    (item["season"].as_u64(), item["episode"].as_u64())
+                {
+                    info.entry((season as u32, episode as u32)).or_insert(item);
+                }
+            }
+        }
         local
             .into_iter()
             .map(|(season, episode)| {
                 let mut entry = json!({
-                    "id": format!("{}:{season}:{episode}",self.id),
+                    "id": format!("{id}:{season}:{episode}"),
                     "season": season,
                     "episode": episode,
                     "title": format!("Episode {episode}"),
@@ -144,9 +175,13 @@ impl Movie {
     }
 
     pub fn detail(&self) -> Value {
-        let mut meta = self.meta.clone();
+        self.detail_with(std::iter::empty())
+    }
+
+    pub(crate) fn detail_with<'a>(&'a self, others: impl Iterator<Item = &'a Self>) -> Value {
+        let mut meta = self.preview();
         if self.kind() == "series" {
-            meta["videos"] = json!(self.episodes());
+            meta["videos"] = json!(self.episodes_with(others));
         }
         meta
     }

@@ -136,6 +136,7 @@ fn smart_catalog_and_episode_subtitles() {
         let cat = api(&format!("catalog/series/{rule}"));
         assert_eq!(cat["metas"].as_array().unwrap().len(), 1, "{rule}");
         assert_eq!(cat["metas"][0]["name"], "North");
+        assert_eq!(cat["metas"][0]["id"], "tt9999999");
     }
     let streams = api("stream/series/tt9999999:1:2");
     assert_eq!(streams, api("stream/series/tmdb:951:1:2"));

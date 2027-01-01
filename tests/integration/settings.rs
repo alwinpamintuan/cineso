@@ -31,6 +31,7 @@ fn migration_and_cache() {
         let mut movies = library::scan(tmp.0.to_str().unwrap()).unwrap().movies;
         assert!(!catalog::restore(&db, &cache, &mut movies[0]).unwrap());
         assert_eq!(movies[0].ids, vec!["tt1234567"]);
+        assert_eq!(movies[0].catalog_id(), "tt1234567");
         assert_eq!(movies[0].meta["description"], "Details");
         if n == 0 {
             fs::remove_file(&path).unwrap()

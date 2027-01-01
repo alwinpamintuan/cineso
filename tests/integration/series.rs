@@ -95,11 +95,34 @@ fn shows_across_folders() {
     );
     assert_eq!(
         api("catalog/series/shows/search=severance")["metas"][0]["id"],
-        local
+        "tt11280740"
     );
-    assert_eq!(api("catalog/series/archive")["metas"][0]["id"], local);
-    let detail = api(&format!("meta/series/{local}"));
-    assert_eq!(detail["meta"]["videos"][1]["id"], format!("{local}:1:1"));
+    assert_eq!(
+        api("catalog/series/archive")["metas"][0]["id"],
+        "tt11280740"
+    );
+    let detail = api("meta/series/tt11280740");
+    assert_eq!(detail["meta"]["id"], "tt11280740");
+    assert_eq!(detail["meta"]["videos"][1]["id"], "tt11280740:1:1");
+    for video in detail["meta"]["videos"].as_array().unwrap() {
+        assert_eq!(
+            video["id"],
+            format!("tt11280740:{}:{}", video["season"], video["episode"])
+        );
+    }
+    assert_eq!(api(&format!("meta/series/{local}")), detail);
+    assert_eq!(api("meta/series/tmdb%3A95396"), detail);
+    let movie = &api("catalog/movie/shared")["metas"][0];
+    let unmatched = movie["id"].as_str().unwrap();
+    assert!(unmatched.starts_with("ns_"));
+    assert_eq!(api(&format!("meta/movie/{unmatched}"))["meta"], *movie);
+    assert_eq!(
+        api(&format!("stream/movie/{unmatched}"))["streams"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
     let local_first = api(&format!("stream/series/{local}:1:1"));
     for key in [
         "tt11280740%3A1%3A1",
@@ -178,6 +201,9 @@ fn series_live() {
     assert_eq!(detail["videos"][0]["title"], "Good News About Hell");
     assert_eq!(detail["videos"].as_array().unwrap().len(), 2);
     assert_eq!(detail["videos"][1]["season"], 2);
+    assert_eq!(detail["id"], "tt11280740");
+    assert_eq!(detail["videos"][0]["id"], "tt11280740:1:1");
+    assert_eq!(detail["videos"][1]["id"], "tt11280740:2:1");
     assert!(
         detail["poster"]
             .as_str()

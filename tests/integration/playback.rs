@@ -22,6 +22,7 @@ fn validate_server(lib: library::Library) {
     };
     let base = cfg.base();
     let files = lib.movies[0].versions.clone();
+    let local = lib.movies[0].id.clone();
     let shared = Arc::new(std::sync::RwLock::new(Arc::new(lib)));
     let srv = server::Server::serve(tcp, cfg.clone(), shared).unwrap();
     let client = reqwest::blocking::Client::builder()
@@ -41,6 +42,10 @@ fn validate_server(lib: library::Library) {
     assert_eq!(manifest["name"], "Cineso");
     assert_eq!(manifest["id"], "local.nuvio.share");
     assert_eq!(manifest["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(
+        manifest["resources"][1]["idPrefixes"],
+        json!(["ns_", "tt", "tmdb:"])
+    );
     assert_eq!(api("manifest")["resources"][2]["idPrefixes"][1], "tt");
     assert_eq!(
         client
@@ -54,12 +59,26 @@ fn validate_server(lib: library::Library) {
     let cat = api("catalog/movie/shared");
     assert_eq!(cat["metas"].as_array().unwrap().len(), 1);
     let id = cat["metas"][0]["id"].as_str().unwrap();
-    assert_eq!(api(&format!("meta/movie/{id}"))["meta"], cat["metas"][0]);
+    assert_eq!(id, "tt21357150");
+    assert_eq!(cat["metas"][0]["imdb_id"], id);
+    for alias in [
+        id,
+        &local,
+        &files[0].id,
+        "tmdb:1003596",
+        "tmdb:movie:1003596",
+    ] {
+        assert_eq!(api(&format!("meta/movie/{alias}"))["meta"], cat["metas"][0]);
+    }
+    assert_eq!(get("meta/series/tt21357150.json").status(), 404);
+    assert_eq!(get("meta/movie/tt0000000.json").status(), 404);
     assert_eq!(api("catalog/movie/shared/skip=1")["metas"], json!([]));
     assert_eq!(api("catalog/movie/shared/search=Avengers%20Doomsday"), cat);
     let listings = api(&format!("stream/movie/{id}"));
     assert_eq!(listings["streams"].as_array().unwrap().len(), files.len());
     for key in [
+        local.as_str(),
+        files[0].id.as_str(),
         "tt21357150",
         "tmdb%3A1003596",
         "tmdb:movie:1003596",
@@ -135,7 +154,7 @@ fn http() {
         .unwrap();
     }
     let mut lib = library::scan(tmp.0.to_str().unwrap()).unwrap();
-    lib.movies[0].ids = vec!["tt21357150".into(), "tmdb:1003596".into()];
+    lib.movies[0].ids = vec!["tmdb:1003596".into(), "tt21357150".into()];
     validate_server(lib);
 }
 

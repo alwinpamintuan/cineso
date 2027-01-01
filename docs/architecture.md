@@ -33,7 +33,7 @@ flowchart LR
 
 1. The [monitor](../src/library/monitor.rs) watches configured paths and also rescans periodically. It publishes a snapshot after indexing, then refreshes it as inspection and online matching finish.
 2. The scanner groups local versions under one title. Series versions carry season and episode pairs. Each version retains its own path, media details and subtitle tracks.
-3. The desktop and HTTP server read the same snapshots. A row filter decides which titles appear while browsing. Stream requests resolve the title or episode independently, so all matching versions stay available.
+3. The desktop and HTTP server read the same snapshots. Cineso keeps local IDs for saved matches and resolves older links. Catalog rows and metadata share one public title ID, preferring IMDb, then TMDB, then the local ID. Episode IDs append the season and episode numbers to that ID. A row filter decides which titles appear while browsing. Stream requests resolve the title or episode independently, so all matching versions stay available.
 4. The server checks the private link key and resolves a stream ID to an indexed file. Playback checks the resolved path against its library root before opening the file. HTTP range requests let the player seek within the original media.
 
 ## Desktop lifecycle

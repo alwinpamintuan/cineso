@@ -23,7 +23,7 @@ pub(super) fn manifest(rows: &[Row]) -> Value {
         "types": ["movie", "series"],
         "resources": [
             "catalog",
-            {"name": "meta", "types": ["movie", "series"], "idPrefixes": ["ns_"]},
+            {"name": "meta", "types": ["movie", "series"], "idPrefixes": ["ns_", "tt", "tmdb:"]},
             {
                 "name": "stream",
                 "types": ["movie", "series"],
@@ -42,6 +42,10 @@ pub(super) fn stream_key(kind: &str, id: &str) -> Option<(String, Option<(u32, u
     } else {
         (id, None)
     };
+    Some((title_key(kind, base)?, episode))
+}
+
+pub(super) fn title_key(kind: &str, base: &str) -> Option<String> {
     let base = base.strip_prefix("tmdb:").unwrap_or(base);
     let key = if base.starts_with("tt") || base.starts_with("ns_") {
         base.to_owned()
@@ -58,7 +62,7 @@ pub(super) fn stream_key(kind: &str, id: &str) -> Option<(String, Option<(u32, u
             .unwrap_or(base);
         format!("tmdb:{}", n.parse::<u64>().ok()?)
     };
-    Some((key, episode))
+    Some(key)
 }
 
 pub fn stream(v: &Video, base: &str, duplicate: bool) -> Value {

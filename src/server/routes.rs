@@ -1,6 +1,6 @@
 use super::{
     ContextData,
-    addon::{manifest, stream, stream_key},
+    addon::{manifest, stream, stream_key, title_key},
     playback::play,
 };
 use crate::{
@@ -115,17 +115,26 @@ async fn video(lib: &Library, file: &str, headers: HeaderMap, method: Method) ->
 }
 
 fn metadata(lib: &Library, kind: &str, id: &str) -> Response {
-    if let Some(m) = lib
+    let Some(key) = title_key(kind, id) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let Some(title) = lib
         .movies
         .iter()
-        .find(|m| m.kind() == kind && (m.id == id || m.versions.iter().any(|v| v.id == id)))
-    {
-        let mut meta = m.detail();
-        meta["id"] = json!(id);
-        Json(json!({"meta":meta})).into_response()
-    } else {
-        StatusCode::NOT_FOUND.into_response()
-    }
+        .find(|m| m.kind() == kind && m.matches_id(&key))
+    else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+
+    // A cached ns_ row can still open the title. Return its current identity
+    // so the player and the episode list agree with fresh catalog results.
+    let public = title.catalog_id();
+    let siblings = lib
+        .movies
+        .iter()
+        .filter(|m| m.kind() == kind && m.id != title.id && m.catalog_id() == public);
+    let meta = title.detail_with(siblings);
+    Json(json!({"meta":meta})).into_response()
 }
 
 fn streams(lib: &Library, kind: &str, id: &str, base: &str) -> Response {
@@ -135,12 +144,7 @@ fn streams(lib: &Library, kind: &str, id: &str, base: &str) -> Response {
     let mut list = lib
         .movies
         .iter()
-        .filter(|m| {
-            m.kind() == kind
-                && (m.id == public
-                    || m.ids.contains(&public)
-                    || m.versions.iter().any(|v| v.id == public))
-        })
+        .filter(|m| m.kind() == kind && m.matches_id(&public))
         .flat_map(|m| &m.versions)
         .filter(|v| episode.is_none_or(|ep| v.episodes.contains(&ep)))
         .collect::<Vec<_>>();
@@ -223,6 +227,14 @@ fn catalog(ctx: &ContextData, lib: &Library, kind: &str, id: &str, uri: &Uri) ->
             norm(m.meta["name"].as_str().unwrap_or("")),
         )
     });
-    Json(json!({"metas":results.iter().skip(offset).take(100).map(|m|&m.meta).collect::<Vec<_>>()}))
-        .into_response()
+    // Deduplicate after applying row filters and sorting, before pagination.
+    let mut seen = std::collections::HashSet::new();
+    let metas = results
+        .into_iter()
+        .filter(|m| seen.insert(m.catalog_id()))
+        .skip(offset)
+        .take(100)
+        .map(|m| m.preview())
+        .collect::<Vec<_>>();
+    Json(json!({"metas": metas})).into_response()
 }
