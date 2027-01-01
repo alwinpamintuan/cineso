@@ -1,4 +1,5 @@
 //! HTTP server lifecycle. Each request gets a consistent library snapshot.
+pub mod activity;
 mod addon;
 mod playback;
 mod routes;
@@ -7,22 +8,29 @@ use crate::{
     config::{Row, Settings},
     library::Shared,
 };
+use activity::{Activity, SharedTracker};
 pub use addon::stream;
 use anyhow::{Context, Result};
 use axum::{Router, routing::get};
 use routes::{options, request};
 use std::{
-    net::TcpListener,
+    net::{SocketAddr, TcpListener},
     sync::{Arc, RwLock},
+    time::Instant,
 };
 
 struct ContextData {
+    activity: SharedTracker,
     lib: Shared,
     cfg: Settings,
     rows: Arc<RwLock<Vec<Row>>>,
 }
 
-pub struct Server(tokio::runtime::Runtime, Arc<RwLock<Vec<Row>>>);
+pub struct Server {
+    runtime: tokio::runtime::Runtime,
+    rows: Arc<RwLock<Vec<Row>>>,
+    tracker: SharedTracker,
+}
 impl Server {
     pub fn start(cfg: Settings, lib: Shared) -> Result<Self> {
         cfg.validate()?;
@@ -41,7 +49,10 @@ impl Server {
             .enable_all()
             .build()?;
         let rows = Arc::new(RwLock::new(cfg.rows.clone()));
+        let tracker = SharedTracker::default();
+        tracker.lock().unwrap().set_history(cfg.keep_history);
         let state = Arc::new(ContextData {
+            activity: tracker.clone(),
             cfg,
             lib,
             rows: rows.clone(),
@@ -54,16 +65,34 @@ impl Server {
             tokio::net::TcpListener::from_std(tcp)?
         };
         rt.spawn(async move {
-            let _ = axum::serve(listener, app).await;
+            let _ = axum::serve(
+                listener,
+                app.into_make_service_with_connect_info::<SocketAddr>(),
+            )
+            .await;
         });
-        Ok(Self(rt, rows))
+        Ok(Self {
+            runtime: rt,
+            rows,
+            tracker,
+        })
     }
 
     pub fn set_rows(&self, rows: Vec<Row>) {
-        *self.1.write().unwrap() = rows;
+        *self.rows.write().unwrap() = rows;
     }
 
-    pub fn stop(self) {
-        self.0.shutdown_background()
+    pub fn set_history(&self, enabled: bool) {
+        self.tracker.lock().unwrap().set_history(enabled);
+    }
+
+    /// Sample once per second on the desktop event loop.
+    pub fn sample(&self) -> Activity {
+        self.tracker.lock().unwrap().sample(Instant::now(), false)
+    }
+
+    pub fn stop(self) -> Activity {
+        self.runtime.shutdown_background();
+        self.tracker.lock().unwrap().sample(Instant::now(), true)
     }
 }

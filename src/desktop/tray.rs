@@ -8,6 +8,10 @@ use tray_icon::{
 
 pub(super) struct Tray {
     icon: tray_icon::TrayIcon,
+    normal: tray_icon::Icon,
+    playing: tray_icon::Icon,
+    previous: Option<(bool, bool, usize)>,
+    activity: MenuItem,
     toggle: MenuItem,
     copy: MenuItem,
 }
@@ -15,20 +19,40 @@ pub(super) struct Tray {
 impl Tray {
     pub(super) fn new(proxy: &Proxy, rgba: Vec<u8>) -> Result<Self> {
         let open = MenuItem::with_id("show", "Open Cineso", true, None);
+        let activity = MenuItem::with_id("status", "No active streams", false, None);
         let toggle = MenuItem::with_id("toggle", "Start sharing", true, None);
         let copy = MenuItem::with_id("copy", "Copy add-on link", false, None);
         let refresh = MenuItem::with_id("refresh", "Rescan library", true, None);
         let quit = MenuItem::with_id("quit", "Quit Cineso", true, None);
         let menu = Menu::with_items(&[
             &open,
+            &activity,
             &toggle,
             &copy,
             &refresh,
             &PredefinedMenuItem::separator(),
             &quit,
         ])?;
+        let normal = tray_icon::Icon::from_rgba(rgba.clone(), 64, 64)?;
+        let mut marked = rgba;
+        // High-contrast mint badge remains visible at notification-area sizes.
+        for y in 0_i32..64 {
+            for x in 0_i32..64 {
+                let d = (x - 51).pow(2) + (y - 51).pow(2);
+                if d <= 196 {
+                    let i = ((64 * y + x) * 4) as usize;
+                    let color = if d <= 100 {
+                        [115, 214, 170, 255]
+                    } else {
+                        [14, 14, 16, 255]
+                    };
+                    marked[i..i + 4].copy_from_slice(&color);
+                }
+            }
+        }
+        let playing = tray_icon::Icon::from_rgba(marked, 64, 64)?;
         let tray = TrayIconBuilder::new()
-            .with_icon(tray_icon::Icon::from_rgba(rgba, 64, 64)?)
+            .with_icon(normal.clone())
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)
             .with_tooltip("Cineso")
@@ -60,12 +84,33 @@ impl Tray {
 
         Ok(Self {
             icon: tray,
+            normal,
+            playing,
+            activity,
+            previous: None,
             toggle,
             copy,
         })
     }
 
-    pub(super) fn sync(&self, sharing: bool, valid: bool) {
+    pub(super) fn sync(&mut self, sharing: bool, valid: bool, count: usize) {
+        if self.previous == Some((sharing, valid, count)) {
+            return;
+        }
+        if self.previous.is_none_or(|(_, _, n)| (n > 0) != (count > 0)) {
+            let _ = self.icon.set_icon(Some(if count > 0 {
+                self.playing.clone()
+            } else {
+                self.normal.clone()
+            }));
+        }
+        self.previous = Some((sharing, valid, count));
+        let label = match count {
+            0 => "No active streams".to_owned(),
+            1 => "1 active stream".to_owned(),
+            n => format!("{n} active streams"),
+        };
+        self.activity.set_text(&label);
         self.toggle.set_text(if sharing {
             "Stop sharing"
         } else {
@@ -73,10 +118,13 @@ impl Tray {
         });
         self.toggle.set_enabled(sharing || valid);
         self.copy.set_enabled(sharing);
-        let _ = self.icon.set_tooltip(Some(if sharing {
-            "Cineso (sharing)"
+        let tip = if count > 0 {
+            format!("Cineso / {label}")
+        } else if sharing {
+            "Cineso (sharing)".into()
         } else {
-            "Cineso (not sharing)"
-        }));
+            "Cineso (not sharing)".into()
+        };
+        let _ = self.icon.set_tooltip(Some(tip));
     }
 }

@@ -1,11 +1,13 @@
 //! File serving and single-range seeking.
-use crate::library::{Video, mime};
+use super::activity::SharedTracker;
+use crate::library::{Movie, Video, mime};
 use axum::{
     body::Body,
     http::{HeaderMap, Method, header::*},
     response::Response,
 };
 use std::io::SeekFrom;
+use std::net::IpAddr;
 use tokio::{
     fs::File,
     io::{AsyncReadExt, AsyncSeekExt},
@@ -32,14 +34,16 @@ fn range(value: &str, size: u64) -> Option<(u64, u64)> {
 }
 
 pub(super) async fn play(
+    movie: &Movie,
     v: &Video,
-    root: &std::path::Path,
     headers: HeaderMap,
     method: Method,
+    tracker: &SharedTracker,
+    ip: IpAddr,
 ) -> Option<Response> {
     // Serve only indexed files. Recheck the resolved path on every open.
     let path = tokio::fs::canonicalize(&v.path).await.ok()?;
-    if !path.starts_with(root) || path != v.path {
+    if !path.starts_with(&v.root) || path != v.path {
         return None;
     }
     let mut file = File::open(path).await.ok()?;
@@ -63,10 +67,11 @@ pub(super) async fn play(
     } else {
         size
     };
-    let body = if method == Method::HEAD {
+    let body = if method == Method::HEAD || len == 0 {
         Body::empty()
     } else {
-        Body::from_stream(ReaderStream::with_capacity(file.take(len), 256 * 1024))
+        let reader = tracker.lock().unwrap().track(file.take(len), ip, movie, v);
+        Body::from_stream(ReaderStream::with_capacity(reader, 256 * 1024))
     };
     res.header(CONTENT_LENGTH, len).body(body).ok()
 }

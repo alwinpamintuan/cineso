@@ -1,5 +1,5 @@
 //! Checks and staging are independent of the streaming runtime. Only a cold
-//! launch, or a user restart with sharing OFF, may hand off to the installer.
+//! launch or a restart with sharing off may hand off to the installer.
 mod cache;
 mod github;
 mod install;
@@ -8,7 +8,7 @@ mod tests;
 mod verification;
 
 pub use github::{check, repository};
-pub use install::{can_restart, finish_if_helper, handoff, initial};
+pub use install::{TRAY_ONLY, can_restart, finish_if_helper, handoff, idle_handoff, initial};
 use serde::Serialize;
 
 pub const DEFAULT_REPO: &str = "alwinpamintuan/cineso";

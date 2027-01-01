@@ -25,6 +25,7 @@ function render() {
   $("nav").innerHTML = Object.entries(pages)
     .map(([k, t]) => `<button data-do="${k}" ${page === k ? 'aria-current="page"' : ""}>${t}</button>`)
     .join("");
+  markActivity();
   $("#server").className = s.sharing ? "on" : "";
   $("#server").innerHTML =
     (searchOpen && page === "library"
@@ -42,27 +43,37 @@ function render() {
   $("header").innerHTML =
     page === "library"
       ? ""
-      : page === "settings"
-        ? head("Settings", "Matching, connection and Windows preferences.")
-        : page === "organize"
-          ? head("Organize", "Choose your folders and arrange the rows on your home screen.")
-          : page === "health"
-            ? head(
-                "Library health",
-                count(s.movies.length, "title") + " in your library",
-                btn("refresh", s.progress.busy ? "Scanning…" : "Rescan", "refresh", "", s.progress.busy),
-              )
-            : head("Connect", "Play your local files in Nuvio.");
+      : page === "activity"
+        ? head("Activity", "Streams from this PC", activityTabs())
+        : page === "settings"
+          ? head("Settings", "Matching, connection and Windows preferences.")
+          : page === "organize"
+            ? head("Organize", "Choose your folders and arrange the rows on your home screen.")
+            : page === "health"
+              ? head(
+                  "Library health",
+                  count(s.movies.length, "title") + " in your library",
+                  btn(
+                    "refresh",
+                    s.progress.busy ? "Scanning…" : "Rescan",
+                    "refresh",
+                    "",
+                    s.progress.busy,
+                  ),
+                )
+              : head("Connect", "Play your local files in Nuvio.");
   $("#content").innerHTML =
     page === "library"
       ? library()
-      : page === "organize"
-        ? organize()
-        : page === "settings"
-          ? settings()
-          : page === "health"
-            ? healthPage()
-            : connect();
+      : page === "activity"
+        ? activityPage()
+        : page === "organize"
+          ? organize()
+          : page === "settings"
+            ? settings()
+            : page === "health"
+              ? healthPage()
+              : connect();
   for (const id of opened) {
     const el = document.getElementById(id);
     if (el) el.open = true;
@@ -83,6 +94,7 @@ function render() {
 }
 
 window.receive = (type, msg) => {
+  if (type === "activity") return updateActivity(msg);
   if (type === "toast") return toast(msg);
   if (type === "folder") {
     if (page === "organize" && !state.sharing) {

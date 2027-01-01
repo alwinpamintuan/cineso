@@ -10,6 +10,8 @@
   <a href="docs/guide.md">User guide</a>
   &nbsp; / &nbsp;
   <a href="docs/development.md">Build from source</a>
+  &nbsp; / &nbsp;
+  <a href="docs/roadmap.md">Roadmap to 1.0</a>
 </p>
 
 Cineso reads local folders and Windows network shares. It serves the original files over your home network and keeps sharing from the system tray when you close the window.
@@ -27,6 +29,7 @@ Cineso reads local folders and Windows network shares. It serves the original fi
 
 | Goal | Where to go |
 | --- | --- |
+| See who is streaming, name devices and check transfer speeds | [Activity and parallel streams](docs/guide.md#activity-and-parallel-streams) |
 | Choose between 1080p and 2160p copies of one title | [Streams and file details](docs/guide.md#inspect-files-and-choose-a-stream) |
 | Group shows by season and episode | [Episode naming](docs/guide.md#naming-episodes) |
 | Build a row for a folder, 4K HDR or a recent addition | [Smart rows](docs/guide.md#smart-rows) |

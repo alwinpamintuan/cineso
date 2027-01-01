@@ -18,6 +18,10 @@ The app closes to the tray. Launching and sharing at sign-in are independent opt
 
 The media scanner checks file headers locally and reuses cached results when size and modification time are unchanged. Keep measured facts distinct from filename hints. Each external subtitle belongs to one stream. Smart rows filter the browsing catalog and leave the choice of versions intact. The library health view supports explicit comparisons, matching and file inspection. Media files remain read-only.
 
+## Activity
+
+Multiple devices can stream independently. Activity groups requests by device address and file, with a separate count of open transfers. Preserve Nuvio’s ownership of playback position. Keep device labels and optional session history local. Updates must never stop a sharing server to restart the app.
+
 ## Stack
 
 Rust application with Windows notification area controls, an embedded desktop WebView2 interface, SQLite metadata storage and a private HTTP add-on. No external UI server or JavaScript runtime installation is required.

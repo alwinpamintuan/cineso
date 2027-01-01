@@ -33,9 +33,10 @@ function updatePanel() {
   return `<h2 class="group">Updates</h2><div class="panel">
     <div class="setting">${icon(u.failed ? "alert" : u.ready ? "check" : "refresh", 20)}
       <div role="status"><h3>Version ${esc(state.version)}</h3><p>${esc(label)}</p>
-      ${u.ready && state.sharing ? "<p>Sharing is active. The update will wait until the next full launch.</p>" : ""}</div>
+      ${u.ready && state.sharing ? "<p>Sharing is active. Installation will wait until sharing stops or Cineso starts again.</p>" : ""}</div>
       ${button}</div>
     ${sw("auto_update", "Automatic updates", "Download signed updates in the background. Cineso never restarts while sharing.", "bolt", busy)}
+    ${sw("idle_install", "Install while idle", "Install a verified update after five minutes in the tray with sharing off. Cineso returns to the tray with sharing still off.", "clock", busy || !draft.auto_update)}
     <details id="updateSource" class="updateSource"><summary>GitHub Releases <span>${esc(state.config.update_repo)}</span></summary>
     <div class="field"><label for="update_repo">Public repository</label><input id="update_repo" maxlength="180" spellcheck="false" value="${esc(draft.update_repo)}" ${busy ? "disabled" : ""}>
     <p>Use owner/repository or a GitHub URL. Only releases signed with the Cineso update key are accepted.</p></div></details>
@@ -83,6 +84,20 @@ function settings() {
     '"' +
     off +
     "></div></div>" +
+    '<h2 class="group">Streaming</h2><div class="panel">' +
+    sw(
+      "prevent_sleep",
+      "Keep this PC awake during streams",
+      "Prevent automatic sleep while streaming and for 90 seconds afterward. The display can turn off.",
+      "screen",
+    ) +
+    sw(
+      "keep_history",
+      "Save streaming history",
+      "Keep the last 100 sessions on this PC, including titles and device addresses. Clear saved sessions in Activity.",
+      "clock",
+    ) +
+    "</div>" +
     '<h2 class="group">Windows</h2><div class="panel">' +
     sw(
       "startup",

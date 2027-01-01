@@ -48,8 +48,20 @@ pub(super) fn locked_copy(path: &Path, data: &[u8]) -> Result<File> {
     Ok(file)
 }
 
-/// This must run before starting the server, or at explicit restart with sharing off.
+// Preserve tray-only restarts independently from Windows sign-in. A user who
+// stopped sharing before the idle interval must never auto-share on relaunch.
+pub const TRAY_ONLY: &str = "--resume-tray";
+
+pub fn idle_handoff(root: &Path, s: &config::Settings) -> Result<bool> {
+    prepare(root, s, Some(TRAY_ONLY))
+}
+
+/// This must run before starting the server or with sharing off.
 pub fn handoff(root: &Path, s: &config::Settings, startup: bool) -> Result<bool> {
+    prepare(root, s, startup.then_some("--startup"))
+}
+
+fn prepare(root: &Path, s: &config::Settings, resume: Option<&str>) -> Result<bool> {
     let dir = config::profile(root);
     if pending(&dir, &s.update_repo, s.auto_update)?.is_none() {
         return Ok(false);
@@ -65,8 +77,8 @@ pub fn handoff(root: &Path, s: &config::Settings, startup: bool) -> Result<bool>
         .context("Cannot prepare the backup. Keep Cineso in a writable folder.")?;
     let mut cmd = Command::new(&helper);
     cmd.arg(HELPER).arg(std::process::id().to_string());
-    if startup {
-        cmd.arg("--startup");
+    if let Some(flag) = resume {
+        cmd.arg(flag);
     }
     cmd.spawn().context("Could not start the update helper.")?;
     Ok(true)
@@ -98,10 +110,10 @@ fn wait_for_exit(pid: u32) -> Result<()> {
     Ok(())
 }
 
-fn start(path: &Path, startup: bool, fallback: bool) -> Result<()> {
+fn start(path: &Path, resume: Option<&str>, fallback: bool) -> Result<()> {
     let mut cmd = Command::new(path);
-    if startup {
-        cmd.arg("--startup");
+    if let Some(flag) = resume {
+        cmd.arg(flag);
     }
     if fallback {
         cmd.arg(SKIP);
@@ -115,11 +127,11 @@ fn apply(
     s: &config::Settings,
     target: &Path,
     previous: &[u8],
-    startup: bool,
+    resume: Option<&str>,
 ) -> Result<()> {
     let (_, bytes) =
         pending(dir, &s.update_repo, s.auto_update)?.context("No verified update queued.")?;
-    let launched = locked_copy(target, &bytes).and_then(|_guard| start(target, startup, false));
+    let launched = locked_copy(target, &bytes).and_then(|_guard| start(target, resume, false));
     if launched.is_err() && read_executable(target)? == bytes {
         let _rollback = locked_copy(target, previous)
             .context("Could not restore Cineso. Open Cineso.previous.exe.")?;
@@ -136,7 +148,15 @@ pub fn finish_if_helper() -> Result<bool> {
         .next()
         .and_then(|p| p.to_str()?.parse::<u32>().ok())
         .context("Missing update parent.")?;
-    let startup = args.any(|a| a == "--startup");
+    let resume = args.find_map(|a| {
+        if a == "--startup" {
+            Some("--startup")
+        } else if a == TRAY_ONLY {
+            Some(TRAY_ONLY)
+        } else {
+            None
+        }
+    });
     let helper = std::env::current_exe()?;
     ensure!(same_name(&helper, BACKUP), "Unexpected update helper.");
     wait_for_exit(pid)?;
@@ -151,13 +171,13 @@ pub fn finish_if_helper() -> Result<bool> {
     let dir = config::profile(&root);
     let result = config::open(&dir)
         .and_then(|db| config::load(&db, &root))
-        .and_then(|s| apply(&dir, &s, &target, &old, startup));
+        .and_then(|s| apply(&dir, &s, &target, &old, resume));
     if result.is_err() {
         ensure!(
             read_executable(&target)? == old,
             "Could not confirm the original binary. Open Cineso.previous.exe."
         );
-        start(&target, startup, true)?;
+        start(&target, resume, true)?;
     }
     Ok(true)
 }

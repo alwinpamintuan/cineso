@@ -10,6 +10,7 @@ let state,
   applied = false;
 const pages = {
   library: "Library",
+  activity: "Activity",
   organize: "Organize",
   health: "Health",
   connect: "Connect",

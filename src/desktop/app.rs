@@ -64,8 +64,8 @@ impl App {
 
     pub(super) fn toggle(&mut self) -> Result<()> {
         self.auto = false;
-        if let Some(s) = self.server.take() {
-            s.stop();
+        if self.server.is_some() {
+            self.stop_sharing();
         } else {
             ensure!(
                 self.progress.valid,
@@ -139,8 +139,10 @@ impl App {
         }
         if let Some(server) = &self.server {
             server.set_rows(next.rows.clone());
+            server.set_history(next.keep_history);
         }
         self.s = next;
+        self.dashboard.power(self.s.prevent_sleep);
         if update_changed {
             self.update = updates::Status::default();
             self.check_updates(false);

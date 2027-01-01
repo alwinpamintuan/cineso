@@ -8,6 +8,7 @@ styles/organize.css
 styles/health.css
 styles/settings.css
 styles/responsive.css
+styles/activity.css
 
 scripts/components.js
 scripts/state.js
@@ -17,6 +18,7 @@ scripts/health.js
 scripts/organize.js
 scripts/connect.js
 scripts/settings.js
+scripts/activity.js
 scripts/app.js
 scripts/actions.js
 scripts/events.js

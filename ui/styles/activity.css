@@ -1,0 +1,258 @@
+nav button.hasStreams:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  position: absolute;
+  right: -8px;
+  top: 36%;
+}
+.activityTabs {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  background: var(--panel);
+  border-radius: 10px;
+}
+.activityTabs button {
+  color: var(--g);
+  font-size: 13px;
+  min-height: 32px;
+  padding: 6px 15px;
+  background: transparent;
+  border: 0;
+}
+.activityTabs button:hover {
+  color: white;
+}
+.activityTabs [aria-pressed="true"] {
+  background: #403029;
+  color: #ffc48c;
+}
+#activityBody {
+  font-variant-numeric: tabular-nums;
+}
+#traffic {
+  padding: 18px 22px 13px;
+  background: #17191b;
+  border-radius: 14px;
+}
+.trafficTop,
+.trafficAxis {
+  display: flex;
+  justify-content: space-between;
+}
+.trafficTop > div {
+  display: grid;
+  gap: 3px;
+}
+.trafficTop > div:last-child {
+  text-align: right;
+}
+.trafficTop h2 {
+  font-size: 18px;
+}
+.trafficTop strong {
+  line-height: 1.2;
+  font-size: 20px;
+  color: var(--ok);
+  font-weight: 620;
+}
+.trafficTop span,
+.trafficAxis,
+.deviceRow span,
+.logRow span,
+.logRow time,
+.streamNumbers span {
+  font-size: 13px;
+  color: var(--g);
+}
+.trafficChart {
+  display: block;
+  width: 100%;
+  height: clamp(42px, 9vh, 90px);
+  margin: 12px 0 4px;
+}
+.trafficAxis {
+  font-size: 12px;
+}
+.nowHeading {
+  margin: 24px 0 10px;
+}
+.streamList,
+.deviceList,
+.logList {
+  border-bottom: 1px solid var(--line);
+}
+.session,
+.deviceRow,
+.logRow {
+  border-top: 1px solid var(--line);
+}
+.session summary {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto 18px;
+  gap: 20px;
+  align-items: center;
+  padding: 16px 6px;
+}
+.session summary:hover,
+.session[open] {
+  background: #ffffff05;
+}
+.session summary:focus-visible {
+  outline-offset: -2px;
+}
+.session summary > svg {
+  color: var(--g);
+}
+.session[open] summary > svg {
+  transform: rotate(180deg);
+}
+.session .poster {
+  width: 100%;
+}
+.sessionTitle h3 {
+  font:
+    620 21px/1.25 "Segoe UI Variable Display",
+    "Segoe UI",
+    sans-serif;
+  margin: 5px 0;
+}
+.sessionTitle h3,
+.sessionTitle p,
+.peer b,
+.deviceRow h3,
+.logRow h3,
+.logRow p {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.sessionTitle p,
+.streamBody p,
+.logRow p,
+.deviceRow p {
+  color: var(--g);
+  font-size: 13px;
+}
+.peer {
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.peer b {
+  font-weight: 570;
+}
+.peer svg {
+  flex-shrink: 0;
+}
+.streamNumbers {
+  display: grid;
+  gap: 3px;
+  text-align: right;
+}
+.streamNumbers strong {
+  font-weight: 600;
+  font-size: 16px;
+}
+.streamBody {
+  margin: 0 15px 16px 90px;
+  overflow-wrap: anywhere;
+}
+.streamBody .heading {
+  gap: 10px;
+}
+.streamBody p {
+  white-space: pre-line;
+  margin-top: 4px;
+}
+.deviceRow,
+.logRow {
+  display: grid;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 6px;
+}
+.deviceRow {
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+}
+.deviceRow > svg,
+.deviceRow .online {
+  color: var(--ok);
+}
+.deviceRow button,
+.streamBody button {
+  color: var(--accent);
+}
+.logRow {
+  grid-template-columns: minmax(0, 1fr) auto 78px 90px;
+}
+.logRow span {
+  text-align: right;
+}
+#activityBody > .empty {
+  min-height: 220px;
+}
+#activityBody .footnote {
+  margin: 18px 0 0;
+  max-width: 76ch;
+}
+@media (max-width: 990px) {
+  aside {
+    gap: 17px;
+    padding-inline: 20px;
+  }
+  nav {
+    gap: 16px;
+  }
+  nav button {
+    font-size: 13px;
+  }
+  #server {
+    gap: 6px;
+  }
+  #server .search {
+    width: 184px;
+  }
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 820px) {
+  #server .search {
+    width: 162px;
+  }
+  nav {
+    gap: 14px;
+  }
+  .session summary {
+    grid-template-columns: 54px minmax(0, 1fr) auto 16px;
+    gap: 14px;
+  }
+  .streamBody {
+    margin-left: 74px;
+  }
+  .logRow {
+    gap: 10px;
+  }
+}
+@media (max-height: 620px) {
+  #traffic {
+    padding: 12px 18px;
+  }
+  .trafficChart {
+    margin-top: 4px;
+  }
+  .nowHeading {
+    margin-top: 16px;
+  }
+  .session summary {
+    padding-block: 10px;
+  }
+}

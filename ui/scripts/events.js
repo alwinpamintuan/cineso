@@ -41,7 +41,7 @@ document.addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.do;
   if (Object.hasOwn(pages, a)) return go(a);
-  if (editAction(a, b)) return;
+  if (activityAction(a, b) || editAction(a, b)) return;
   if (a === "checkUpdates" || a === "restartUpdate") {
     if (dirty()) return toast("Save or discard changes first");
     if (a === "restartUpdate") {
@@ -154,6 +154,10 @@ document.addEventListener("click", (e) => {
       );
     return commit();
   }
+  if (a === "toggle" && state.sharing && currentLive().sessions.length)
+    return ask("Stop sharing?", "This will disconnect every active stream.", "Stop sharing", () =>
+      post("toggle"),
+    );
   if (a === "toggle" && !state.sharing && dirty())
     return toast("Save or discard settings before starting");
   if (a.startsWith("reveal:")) return post("reveal", a.slice(7));
@@ -162,7 +166,11 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.id === "networkPath") addFolder(pathInput);
   if (e.key === "Escape" && searchOpen && !selected) editAction("closeSearch");
-  if (e.key === "Enter" && e.target.id === "manual") $("#confirm").click();
+  if (e.key === "Enter" && ["manual", "deviceName"].includes(e.target.id)) {
+    e.preventDefault();
+    $("#confirm").click();
+    return;
+  }
   if (e.key === "Escape" && selected && !$("dialog").open && e.target.id !== "search")
     $("[data-do=back]")?.click();
   if (e.ctrlKey && e.key.toLowerCase() === "f" && page === "library") {

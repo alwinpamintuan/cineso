@@ -52,6 +52,9 @@ pub struct Settings {
     pub startup: bool,
     pub auto_share: bool,
     pub auto_update: bool,
+    pub idle_install: bool,
+    pub prevent_sleep: bool,
+    pub keep_history: bool,
     pub update_repo: String,
 }
 
@@ -71,6 +74,9 @@ impl Default for Settings {
             startup: false,
             auto_share: false,
             auto_update: true,
+            idle_install: true,
+            prevent_sleep: false,
+            keep_history: true,
             update_repo: crate::updates::DEFAULT_REPO.into(),
         }
     }

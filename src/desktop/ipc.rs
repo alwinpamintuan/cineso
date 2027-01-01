@@ -44,12 +44,24 @@ impl App {
             "config":self.s.public(),"ips":self.ips,"progress":self.progress,"movies":movies,
             "candidates":health::candidates(&data),"comparison":self.comparison.as_ref().map(|c|&c.0),
             "results":self.results,"sharing":self.server.is_some(),"error":self.error,
-            "version":env!("CARGO_PKG_VERSION"),"update":self.update
+            "version":env!("CARGO_PKG_VERSION"),"update":self.update,
+            "live":self.dashboard.live,"names":self.dashboard.names,"history":self.dashboard.history,
+            "awake":self.dashboard.awake,"powerError":self.dashboard.power_error
         })
     }
 
     pub(super) fn action(&mut self, msg: &Value, view: &Option<WebView>) -> Result<()> {
         match msg["action"].as_str().unwrap_or("") {
+            "renameDevice" => {
+                let ip = msg["value"]["ip"].as_str().context("Choose a device.")?;
+                let name = msg["value"]["name"].as_str().context("Enter a name.")?;
+                self.dashboard.rename(&self.db, ip, name)?;
+                send(view, "toast", json!("Device name updated"));
+            }
+            "clearHistory" => {
+                self.dashboard.clear(&self.db)?;
+                send(view, "toast", json!("Streaming history cleared"));
+            }
             "checkUpdates" => self.check_updates(true),
             "toggle" => self.toggle()?,
             "cancelCompare" => {

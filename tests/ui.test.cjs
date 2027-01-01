@@ -90,3 +90,50 @@ test("the restart action stays hidden while sharing", () => {
   assert.doesNotMatch(run("updatePanel()"), /restartUpdate/);
   assert.match(run("state.sharing = false; updatePanel()"), /restartUpdate/);
 });
+
+test("activity groups open transfers and escapes all local text", () => {
+  const s = {
+    ip: "192.168.1.5",
+    title: "Film <title>",
+    file: "sample<script>.mkv",
+    media: "HEVC & HDR",
+    poster: "javascript:bad",
+    bytes: 55555,
+    size: 100000,
+    transfers: 2,
+    mbps: 18,
+    duration: 3901,
+    peak: 23,
+    quality: "1080p",
+    quiet: 0,
+  };
+  const { run } = desktop({
+    sharing: true,
+    awake: true,
+    names: { [s.ip]: "TV <lounge>" },
+    live: {
+      sessions: [s, { ...s, ip: "192.168.1.6", transfers: 1 }],
+      rates: [1, 36],
+      mbps: 36,
+      total: 111110,
+    },
+  });
+  const view = run("activityPage()");
+  assert.match(view, /2 streams/);
+  assert.match(view, /3 open transfers/);
+  assert.match(view, /36.0 Mbps/);
+  assert.match(view, /1:05:01/);
+  assert.match(view, /TV &lt;lounge&gt;/);
+  assert.match(view, /Keeping PC awake/);
+  assert.doesNotMatch(view, /<script>|javascript:bad|<title>|<lounge>/);
+  assert.equal(run("sessionSpeed({transfers:0,quiet:30})"), "Last data 30s ago");
+});
+
+test("activity distinguishes idle sharing, disabled sharing and paused local history", () => {
+  const { run } = desktop({ sharing: true, config: { keep_history: false }, progress: { valid: true } });
+  assert.match(run("activityPage()"), /Ready for playback/);
+  assert.match(run("state.sharing=false; activityPage()"), /Start sharing/);
+  assert.match(run("activityTab='history'; activityPage()"), /History is paused/);
+  assert.match(run("activityTab='devices'; activityPage()"), /No devices yet/);
+  assert.match(run("updatePanel()"), /Install while idle/);
+});

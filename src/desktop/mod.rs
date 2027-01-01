@@ -1,5 +1,7 @@
 //! Owns the Windows event loop and coordinates the tray, WebView and workers.
+mod activity;
 mod app;
+mod idle;
 mod ipc;
 mod tray;
 mod window;
@@ -23,6 +25,7 @@ use tao::{
 use window::{single_instance, webview};
 
 enum Msg {
+    Tick,
     AutoCheck,
     Update(updates::Status),
     Action(String),
@@ -39,6 +42,7 @@ fn post(proxy: &Proxy, event: Msg) {
 }
 
 struct App {
+    dashboard: activity::Dashboard,
     update: updates::Status,
     comparison: Option<(String, Arc<AtomicBool>)>,
     results: std::collections::HashMap<String, bool>,
@@ -68,15 +72,17 @@ fn run() -> Result<()> {
     let root = config::data_root();
     let db = config::open(&config::profile(&root))?;
     let s = config::load(&db, &root)?;
-    let hidden = std::env::args().any(|s| s == "--startup") && s.startup;
-    let Some(update) = updates::initial(&root, &s, hidden)? else {
+    let startup = std::env::args().any(|s| s == "--startup") && s.startup;
+    let hidden = startup || std::env::args().any(|s| s == updates::TRAY_ONLY);
+    let Some(update) = updates::initial(&root, &s, startup)? else {
         return Ok(());
     };
     let mut app = App {
         update,
         comparison: None,
         results: Default::default(),
-        auto: hidden && s.auto_share,
+        auto: startup && s.auto_share,
+        dashboard: activity::Dashboard::load(&db)?,
         root,
         db,
         s,
@@ -103,7 +109,17 @@ fn run() -> Result<()> {
     } else {
         Some(webview(&window, &app)?)
     };
-    let tray = tray::Tray::new(&proxy, rgba)?;
+    let mut tray = tray::Tray::new(&proxy, rgba)?;
+    let mut idle = idle::IdleInstall::default();
+    let clock = proxy.clone();
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            if clock.send_event(Msg::Tick).is_err() {
+                break;
+            }
+        }
+    });
     app.scan();
     let timer = proxy.clone();
     let skip_first = app.update.failed;
@@ -130,9 +146,29 @@ fn run() -> Result<()> {
                 view = None;
                 return;
             }
+            Event::UserEvent(Msg::Tick) => {
+                app.pulse(&view);
+                tray.sync(
+                    app.server.is_some(),
+                    app.progress.valid,
+                    app.dashboard.live.sessions.len(),
+                );
+                if idle.ready(&app, view.is_none()) {
+                    match updates::idle_handoff(&app.root, &app.s) {
+                        Ok(true) => *flow = ControlFlow::Exit,
+                        Ok(false) => {
+                            app.update =
+                                updates::Status::error(anyhow::anyhow!("Check for updates again."))
+                        }
+                        Err(err) => app.update = updates::Status::error(err),
+                    }
+                }
+                return;
+            }
             Event::UserEvent(Msg::AutoCheck) => app.check_updates(false),
             Event::UserEvent(Msg::Update(status)) => app.update = status,
             Event::UserEvent(Msg::Show) => {
+                idle.reset();
                 if view.is_none() {
                     match webview(&window, &app) {
                         Ok(v) => view = Some(v),
@@ -178,6 +214,7 @@ fn run() -> Result<()> {
                 return;
             }
             Event::UserEvent(Msg::Action(raw)) => {
+                idle.reset();
                 let Ok(msg) = serde_json::from_str::<Value>(&raw) else {
                     return;
                 };
@@ -201,9 +238,7 @@ fn run() -> Result<()> {
                     return;
                 }
                 if msg["action"] == "quit" {
-                    if let Some(s) = app.server.take() {
-                        s.stop();
-                    }
+                    app.stop_sharing();
                     *flow = ControlFlow::Exit;
                     return;
                 }
@@ -230,7 +265,11 @@ fn run() -> Result<()> {
             }
             _ => return,
         }
-        tray.sync(app.server.is_some(), app.progress.valid);
+        tray.sync(
+            app.server.is_some(),
+            app.progress.valid,
+            app.dashboard.live.sessions.len(),
+        );
         if view.is_some() {
             send(&view, "state", app.snapshot());
         }

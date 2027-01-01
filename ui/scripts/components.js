@@ -6,6 +6,8 @@ const esc = (x) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
 const paths = {
+  screen: "M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M8 21h8M12 18v3",
+  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2",
   back: "M15 6l-6 6 6 6",
   up: "M6 15l6-6 6 6",
   down: "M6 9l6 6 6-6",
@@ -87,6 +89,7 @@ function toast(msg) {
   timer = setTimeout(() => ($("#toast").textContent = ""), 2500);
 }
 function ask(title, body, label, fn, movie = null) {
+  $("#deviceName").hidden = true;
   $("#manual").hidden = !movie;
   $("#manual").value = movie?.ids?.find((x) => x.startsWith("tt")) || movie?.ids?.[0] || "";
   $("[data-do=automatic]").hidden = !movie?.manual;

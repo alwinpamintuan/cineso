@@ -25,9 +25,27 @@ Regular updates reuse your profile. A first launch can import folders, rows, mat
 
 Cineso checks GitHub Releases shortly after launch and every six hours, including while running in the tray. **Settings → Updates** shows the installed version, automatic updates switch and public GitHub repository. Save any changes before checking. **Check now** also downloads a newer stable release for the next launch.
 
-The app verifies the release signature and file digest before queuing the update. It never stops sharing to install an update. A queued version installs on the next full launch. **Restart to update** appears only with sharing off. Closing and reopening the window from the tray leaves the running version in place.
+The app verifies the release signature and file digest before queuing the update. It never stops sharing to install an update. A queued version installs on the next full launch. **Restart to update** appears only with sharing off.
+
+Starting in 0.5.0, **Install while idle** is on by default with automatic updates. After a verified update is ready, Cineso can restart itself after five minutes in the tray with sharing off. It waits for background scans and comparisons to finish. Opening the window resets the timer. After this restart, Cineso stays in the tray with sharing off, even if you normally share at sign-in. Disable **Install while idle** to keep installation on full launch or explicit restart.
+
+When upgrading from 0.4.x, use **Check now** and wait for the download. Once everyone has finished watching, stop sharing and choose **Restart to update**, or quit from the tray and relaunch.
 
 The installer retains **Cineso.previous.exe** beside the app. It restores the previous version if Windows refuses to launch the new one. If an update starts but misbehaves, quit Cineso, open the backup and disable automatic updates before restoring the build you prefer. Reserve the backup filename for Cineso.
+
+## Activity and parallel streams
+
+Open **Activity → Live** to see current sessions. Each one shows the title, poster when available, version, device address or custom name, elapsed activity, throughput and transferred bytes. Expand a row for the filename, measured media information when available, peak rate and open transfers. The graph shows combined video output over the last minute. The byte total resets each time sharing starts.
+
+Several devices can play the same file, different versions or different titles at once. A seek on one device leaves other file handles alone. Cineso sets no fixed viewer limit. Available throughput depends on the PC, drives, NAS and network. Two streams averaging 40 Mbps each need roughly 80 Mbps together, plus headroom for bursts. Reading from a NAS also consumes bandwidth between the NAS and the PC.
+
+- **Streams** group requests by client IP address and file. Two players behind one address watching the same file can appear as one stream.
+- **Transfers** count open video responses. A single stream can use several parallel requests, including overlapping ranges. Tiny probes and player prefetches can generate activity.
+- **Time and speed** describe video bytes read into HTTP responses. They cannot reveal an exact playhead, paused state or decoded frames on the TV. A session stays visible for 90 seconds after transfers close so that buffering and seeks can reconnect. Retried bytes count again.
+- **Devices** shows recent requests to your private link for five minutes, plus named devices and addresses in history. Select **Rename** to set a local label. Save a blank name to forget the label. Names are associated with IP addresses, which can change or be reused. Naming a device does not grant or revoke access.
+- **History** keeps the last 100 completed sessions in local SQLite by default. It records the title, resolution label, IP address, start time, duration and bytes. Use **Clear history** to remove completed records without touching Nuvio progress. Disable **Settings → Streaming → Save streaming history** to stop recording new sessions.
+
+A mint badge on the tray icon indicates recent streaming. Close the window to keep sharing. **Settings → Streaming → Keep this PC awake during streams** is optional and off by default. It requests that Windows prevent automatic system sleep during activity and the 90-second grace period. The display can still turn off. A player can buffer ahead for longer than the grace period.
 
 ## Add folders and rows
 

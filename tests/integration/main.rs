@@ -1,6 +1,7 @@
 //! Cross-module tests run against the same library as the Windows binary.
 mod identity;
 mod media;
+mod parallel;
 mod playback;
 mod series;
 mod settings;

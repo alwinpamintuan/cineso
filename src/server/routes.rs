@@ -9,12 +9,15 @@ use crate::{
 };
 use axum::{
     Json,
-    extract::{Path, State},
+    extract::{ConnectInfo, Path, State},
     http::{HeaderMap, Method, StatusCode, Uri, header::*},
     response::{IntoResponse, Response},
 };
 use serde_json::json;
-use std::sync::Arc;
+use std::{
+    net::{IpAddr, SocketAddr},
+    sync::Arc,
+};
 
 fn cors(mut r: Response) -> Response {
     for (header, value) in [
@@ -37,6 +40,7 @@ pub(super) async fn options() -> Response {
 }
 
 pub(super) async fn request(
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     State(ctx): State<Arc<ContextData>>,
     Path(route): Path<String>,
     method: Method,
@@ -49,13 +53,14 @@ pub(super) async fn request(
     if key != ctx.cfg.key {
         return StatusCode::NOT_FOUND.into_response();
     }
+    ctx.activity.lock().unwrap().seen(peer.ip());
     let lib = ctx.lib.read().unwrap().clone();
     let response = if path == "manifest.json" {
         Json(manifest(&ctx.rows.read().unwrap())).into_response()
     } else if let Some(file) = path.strip_prefix("captions/") {
         captions(&lib, file).await
     } else if let Some(file) = path.strip_prefix("play/") {
-        video(&lib, file, headers, method).await
+        video(&lib, file, headers, method, &ctx.activity, peer.ip()).await
     } else if let Some(api) = path.strip_suffix(".json") {
         let mut parts = api.splitn(4, '/');
         let resource = parts.next().unwrap_or("");
@@ -98,15 +103,24 @@ async fn captions(lib: &Library, file: &str) -> Response {
     }
 }
 
-async fn video(lib: &Library, file: &str, headers: HeaderMap, method: Method) -> Response {
+async fn video(
+    lib: &Library,
+    file: &str,
+    headers: HeaderMap,
+    method: Method,
+    tracker: &super::activity::SharedTracker,
+    ip: IpAddr,
+) -> Response {
     let video = file.rsplit_once('.').and_then(|(id, ext)| {
-        lib.movies
-            .iter()
-            .flat_map(|m| &m.versions)
-            .find(|v| v.id == id && v.ext == ext)
+        lib.movies.iter().find_map(|m| {
+            m.versions
+                .iter()
+                .find(|v| v.id == id && v.ext == ext)
+                .map(|v| (m, v))
+        })
     });
-    if let Some(v) = video {
-        play(v, &v.root, headers, method)
+    if let Some((movie, v)) = video {
+        play(movie, v, headers, method, tracker, ip)
             .await
             .unwrap_or_else(|| StatusCode::NOT_FOUND.into_response())
     } else {
