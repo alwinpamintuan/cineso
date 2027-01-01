@@ -1,0 +1,22 @@
+.updateSource {
+  border-top: 1px solid var(--line);
+}
+.updateSource summary {
+  cursor: pointer;
+  color: var(--g);
+  font-size: 13px;
+  padding: 14px 18px;
+}
+.updateSource summary:hover {
+  color: var(--paper);
+}
+.updateSource summary span {
+  float: right;
+  max-width: 60%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.updateSource .field {
+  padding-top: 0;
+}

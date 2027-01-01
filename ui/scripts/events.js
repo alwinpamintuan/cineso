@@ -1,0 +1,174 @@
+// Attach handlers after all screens have loaded, then request the first snapshot.
+document.addEventListener(
+  "error",
+  (e) => {
+    if (e.target.tagName === "IMG") e.target.remove();
+  },
+  true,
+);
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.id === "search") {
+    selected = "";
+    filter = t.value;
+    $("#content").innerHTML = library();
+  }
+  if (t.dataset.reference !== undefined) {
+    const group = state.candidates[t.dataset.reference];
+    references.set(group[0].key, group[t.value].key);
+    render();
+    return;
+  }
+  if (t.dataset.row !== undefined) {
+    const row = draft.rows[Number(t.dataset.row)];
+    row[t.dataset.prop] = t.value;
+    if (t.dataset.prop !== "name") $("#preview-" + t.dataset.row).textContent = previewCount(row);
+    pending();
+  }
+  if (t.id === "networkPath") pathInput = t.value;
+  if (t.id === "season") {
+    season = Number(t.value);
+    episode = null;
+    render();
+  }
+  if (["ip", "port", "update_repo"].includes(t.id)) {
+    draft[t.id] = t.id === "port" ? Number(t.value) : t.value;
+    pending();
+  }
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  const a = b.dataset.do;
+  if (Object.hasOwn(pages, a)) return go(a);
+  if (editAction(a, b)) return;
+  if (a === "checkUpdates" || a === "restartUpdate") {
+    if (dirty()) return toast("Save or discard changes first");
+    if (a === "restartUpdate") {
+      if (state.sharing) return toast("Updates wait until sharing is off");
+      return ask(
+        "Restart Cineso?",
+        "Install the verified update and reopen Cineso. Your library and link will stay the same.",
+        "Restart",
+        () => post(a),
+      );
+    }
+    return post(a);
+  }
+  if (a === "switch") {
+    const k = b.dataset.key;
+    draft[k] = !draft[k];
+    if (!draft.startup) draft.auto_share = false;
+    render();
+    return;
+  }
+  if (a === "pick") {
+    fromHealth = page === "health";
+    if (fromHealth) {
+      page = "library";
+      searchOpen = false;
+      listing = "";
+      filter = "";
+    }
+    shelfScroll = $("main").scrollTop;
+    season = null;
+    episode = null;
+    selected = b.dataset.id;
+    render();
+    $("main").scrollTop = 0;
+    $("[data-do=back]")?.focus({ preventScroll: true });
+    return;
+  }
+  if (a === "back") {
+    if (fromHealth) {
+      page = "health";
+      fromHealth = false;
+    }
+    const last = selected;
+    selected = "";
+    render();
+    $("main").scrollTop = shelfScroll;
+    document.querySelector('.tile[data-id="' + last + '"]')?.focus({ preventScroll: true });
+    return;
+  }
+  if (a === "automatic") {
+    $("dialog").close();
+    post("match", { local: $("#manual").dataset.local, id: "" });
+    return;
+  }
+  if (a === "match") {
+    const movie = state.movies.find((x) => x.id === b.dataset.id);
+    return ask(
+      movie.meta.type === "series" ? "Match TV show" : "Match movie",
+      "Enter the IMDb or TMDB ID for the full title. For TV shows, use the series ID.",
+      "Match",
+      () => {
+        const id = $("#manual").value.trim();
+        if (!id) return toast("Enter a title ID");
+        post("match", { local: movie.id, id });
+        toast("Looking up title…");
+      },
+      movie,
+    );
+  }
+  if (a === "clear") {
+    filter = "";
+    selected = "";
+    render();
+    return;
+  }
+  if (a === "revert") {
+    draft = structuredClone(state.config);
+    render();
+    return;
+  }
+  if (a === "confirm" || a === "cancel") {
+    $("dialog").close();
+    if (a === "confirm") confirmFn?.();
+    return;
+  }
+  if (a === "rotate")
+    return ask(
+      "Reset private link?",
+      "The current link will stop working. Add Cineso again with the new link.",
+      "Reset link",
+      () => post("save", { ...state.config, rotate: true }),
+    );
+  if (a === "save") {
+    if (!Number.isInteger(draft.port) || draft.port < 1024 || draft.port > 65535)
+      return toast("Choose a port from 1024 to 65535");
+    const commit = () => {
+      waiting = true;
+      pending();
+      post("save", draft);
+    };
+    if (page === "organize" && !draft.folder) return toast("Choose a folder first");
+    if (!draft.rows.some((r) => r.enabled)) return toast("Keep at least one visible row");
+    if (draft.rows.some((r) => !r.name.trim())) return toast("Give every row a name");
+    if (state.config.folder && folderChanged())
+      return ask(
+        "Change shared folders?",
+        "Anyone with your existing link can play videos in the selected folders. Removing a folder also removes its custom rows. Your files stay in place.",
+        "Save folders",
+        commit,
+      );
+    return commit();
+  }
+  if (a === "toggle" && !state.sharing && dirty())
+    return toast("Save or discard settings before starting");
+  if (a.startsWith("reveal:")) return post("reveal", a.slice(7));
+  post(a);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.id === "networkPath") addFolder(pathInput);
+  if (e.key === "Escape" && searchOpen && !selected) editAction("closeSearch");
+  if (e.key === "Enter" && e.target.id === "manual") $("#confirm").click();
+  if (e.key === "Escape" && selected && !$("dialog").open && e.target.id !== "search")
+    $("[data-do=back]")?.click();
+  if (e.ctrlKey && e.key.toLowerCase() === "f" && page === "library") {
+    e.preventDefault();
+    if (!$("#search")) editAction("search");
+    $("#search")?.select();
+  }
+});
+post("ready");

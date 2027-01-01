@@ -19,7 +19,7 @@ jobs:
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
           rustup default stable
       - name: Check the desktop UI
-        run: node --check ui/app.js
+        run: node --test tests/ui.test.cjs
       - name: Check Rust, run tests and build Windows x64
         shell: pwsh
-        run: ./build.ps1
+        run: ./scripts/build.ps1

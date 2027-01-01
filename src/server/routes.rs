@@ -1,0 +1,228 @@
+use super::{
+    ContextData,
+    addon::{manifest, stream, stream_key},
+    playback::play,
+};
+use crate::{
+    library::{Library, health, norm, rank},
+    media::subtitles,
+};
+use axum::{
+    Json,
+    extract::{Path, State},
+    http::{HeaderMap, Method, StatusCode, Uri, header::*},
+    response::{IntoResponse, Response},
+};
+use serde_json::json;
+use std::sync::Arc;
+
+fn cors(mut r: Response) -> Response {
+    for (header, value) in [
+        (ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
+        (ACCESS_CONTROL_ALLOW_METHODS, "GET, HEAD, OPTIONS"),
+        (ACCESS_CONTROL_ALLOW_HEADERS, "Range, Content-Type"),
+        (
+            ACCESS_CONTROL_EXPOSE_HEADERS,
+            "Content-Length, Content-Range, Accept-Ranges",
+        ),
+        (CACHE_CONTROL, "private, no-store"),
+    ] {
+        r.headers_mut().insert(header, value.parse().unwrap());
+    }
+    r
+}
+
+pub(super) async fn options() -> Response {
+    cors(StatusCode::NO_CONTENT.into_response())
+}
+
+pub(super) async fn request(
+    State(ctx): State<Arc<ContextData>>,
+    Path(route): Path<String>,
+    method: Method,
+    headers: HeaderMap,
+    uri: Uri,
+) -> Response {
+    let Some((key, path)) = route.split_once('/') else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    if key != ctx.cfg.key {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let lib = ctx.lib.read().unwrap().clone();
+    let response = if path == "manifest.json" {
+        Json(manifest(&ctx.rows.read().unwrap())).into_response()
+    } else if let Some(file) = path.strip_prefix("captions/") {
+        captions(&lib, file).await
+    } else if let Some(file) = path.strip_prefix("play/") {
+        video(&lib, file, headers, method).await
+    } else if let Some(api) = path.strip_suffix(".json") {
+        let mut parts = api.splitn(4, '/');
+        let resource = parts.next().unwrap_or("");
+        let kind = parts.next().unwrap_or("");
+        let id = parts.next().unwrap_or("");
+        match resource {
+            "catalog" => catalog(&ctx, &lib, kind, id, &uri),
+            "meta" => metadata(&lib, kind, id),
+            "stream" => streams(&lib, kind, id, &ctx.cfg.base()),
+            _ => StatusCode::NOT_FOUND.into_response(),
+        }
+    } else {
+        StatusCode::NOT_FOUND.into_response()
+    };
+    cors(response)
+}
+
+async fn captions(lib: &Library, file: &str) -> Response {
+    let item = file.rsplit_once('.').and_then(|(id, ext)| {
+        lib.movies.iter().flat_map(|m| &m.versions).find_map(|v| {
+            v.subtitles
+                .iter()
+                .find(|s| s.id == id && s.ext == ext)
+                .map(|s| (s, &v.root))
+        })
+    });
+    if let Some((s, root)) = item
+        && let Some(body) = subtitles::load(s, root).await
+    {
+        (
+            [
+                (CONTENT_TYPE, subtitles::mime(&s.ext).unwrap()),
+                (X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            ],
+            body,
+        )
+            .into_response()
+    } else {
+        StatusCode::NOT_FOUND.into_response()
+    }
+}
+
+async fn video(lib: &Library, file: &str, headers: HeaderMap, method: Method) -> Response {
+    let video = file.rsplit_once('.').and_then(|(id, ext)| {
+        lib.movies
+            .iter()
+            .flat_map(|m| &m.versions)
+            .find(|v| v.id == id && v.ext == ext)
+    });
+    if let Some(v) = video {
+        play(v, &v.root, headers, method)
+            .await
+            .unwrap_or_else(|| StatusCode::NOT_FOUND.into_response())
+    } else {
+        StatusCode::NOT_FOUND.into_response()
+    }
+}
+
+fn metadata(lib: &Library, kind: &str, id: &str) -> Response {
+    if let Some(m) = lib
+        .movies
+        .iter()
+        .find(|m| m.kind() == kind && (m.id == id || m.versions.iter().any(|v| v.id == id)))
+    {
+        let mut meta = m.detail();
+        meta["id"] = json!(id);
+        Json(json!({"meta":meta})).into_response()
+    } else {
+        StatusCode::NOT_FOUND.into_response()
+    }
+}
+
+fn streams(lib: &Library, kind: &str, id: &str, base: &str) -> Response {
+    let Some((public, episode)) = stream_key(kind, id) else {
+        return Json(json!({"streams":[]})).into_response();
+    };
+    let mut list = lib
+        .movies
+        .iter()
+        .filter(|m| {
+            m.kind() == kind
+                && (m.id == public
+                    || m.ids.contains(&public)
+                    || m.versions.iter().any(|v| v.id == public))
+        })
+        .flat_map(|m| &m.versions)
+        .filter(|v| episode.is_none_or(|ep| v.episodes.contains(&ep)))
+        .collect::<Vec<_>>();
+    list.sort_by_key(|v| -rank(v));
+    let mut counts = std::collections::HashMap::new();
+    for video in &list {
+        *counts.entry(&video.quality).or_insert(0usize) += 1;
+    }
+    let streams = list
+        .iter()
+        .map(|v| stream(v, base, counts[&v.quality] > 1))
+        .collect::<Vec<_>>();
+    Json(json!({"streams":streams})).into_response()
+}
+
+fn catalog(ctx: &ContextData, lib: &Library, kind: &str, id: &str, uri: &Uri) -> Response {
+    let rows = ctx.rows.read().unwrap();
+    let Some(row) = rows
+        .iter()
+        .find(|r| r.kind == kind && r.id == id && r.enabled)
+    else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let extra = uri
+        .path()
+        .split_once(&format!("/catalog/{kind}/{id}/"))
+        .and_then(|(_, p)| p.strip_suffix(".json"))
+        .unwrap_or("");
+    let mut query = String::new();
+    let mut offset = 0;
+    for (k, v) in url::form_urlencoded::parse(extra.as_bytes()) {
+        match k.as_ref() {
+            "search" => query = norm(&v),
+            "skip" => offset = v.parse::<usize>().unwrap_or(0),
+            _ => {}
+        }
+    }
+    let mut results = lib
+        .movies
+        .iter()
+        .filter(|m| {
+            m.kind() == kind
+                && m.versions.iter().any(|v| health::accepts(row, m, v))
+                && (query.is_empty()
+                    || norm(m.meta["name"].as_str().unwrap_or("")).contains(&query))
+        })
+        .collect::<Vec<_>>();
+    results.sort_by_cached_key(|m| {
+        let score = match row.sort.as_str() {
+            "year" => m.meta["releaseInfo"]
+                .as_str()
+                .and_then(|x| x.get(..4))
+                .and_then(|x| x.parse().ok())
+                .unwrap_or(0),
+            "recent" => m
+                .versions
+                .iter()
+                .filter(|v| health::accepts(row, m, v))
+                .map(|v| v.modified)
+                .max()
+                .unwrap_or(0),
+            "added" => m
+                .versions
+                .iter()
+                .filter(|v| health::accepts(row, m, v))
+                .map(|v| v.added)
+                .max()
+                .unwrap_or(0),
+            "quality" => m
+                .versions
+                .iter()
+                .filter(|v| health::accepts(row, m, v))
+                .map(|v| rank(v) as u64)
+                .max()
+                .unwrap_or(0),
+            _ => 0,
+        };
+        (
+            std::cmp::Reverse(score),
+            norm(m.meta["name"].as_str().unwrap_or("")),
+        )
+    });
+    Json(json!({"metas":results.iter().skip(offset).take(100).map(|m|&m.meta).collect::<Vec<_>>()}))
+        .into_response()
+}

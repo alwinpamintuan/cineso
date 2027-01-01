@@ -1,0 +1,126 @@
+body {
+  display: grid;
+  grid-template-rows: 65px minmax(0, 1fr);
+  grid-template-columns: 100%;
+}
+aside {
+  padding: 0 var(--pad);
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 4vw, 65px);
+  background: #101012;
+  border-bottom: 1px solid #ffffff0d;
+  z-index: 2;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font:
+    700 17px "Segoe UI Variable Display",
+    "Segoe UI",
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.brand svg {
+  width: 32px;
+  height: 32px;
+}
+nav,
+#server {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+nav {
+  gap: clamp(16px, 2.6vw, 40px);
+}
+nav button {
+  padding: 0;
+  position: relative;
+  font-size: 14px;
+  font-weight: 530;
+  height: 100%;
+  color: #bfbec4;
+  border-radius: 0;
+}
+nav button:hover {
+  color: white;
+  background: transparent;
+}
+nav button[aria-current] {
+  color: #fff;
+  font-weight: 620;
+}
+nav button[aria-current]:after {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 2px;
+  bottom: 0;
+  background: var(--accent);
+}
+#server {
+  gap: 16px;
+  margin-left: auto;
+}
+#server p {
+  font-size: 12px;
+  margin: 4px 0 14px 16px;
+  overflow-wrap: anywhere;
+}
+#server .sharing {
+  font-size: 13px;
+  min-height: 38px;
+  width: auto;
+  color: var(--accent);
+  background: #2c211b;
+  border: 1px solid #f5ae772e;
+  border-radius: 20px;
+  padding: 7px 14px;
+}
+#server .sharing:hover {
+  background: #473124;
+}
+#server.on .sharing {
+  color: #9de5c2;
+  background: #1a2923;
+  border-color: #33513e;
+}
+#server.on .sharing:hover {
+  background: #243b30;
+}
+#server .search {
+  width: clamp(170px, 21vw, 315px);
+  padding-right: 0;
+}
+#server .search button {
+  min-height: 26px;
+  padding: 2px;
+}
+main {
+  padding: 24px var(--pad) 32px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scroll-padding-bottom: 77px;
+  min-width: 0;
+  min-height: 0;
+}
+#content,
+header,
+#alert {
+  max-width: 980px;
+}
+body[data-page="library"] main {
+  padding: 0 0 32px;
+}
+body[data-page="library"] #content {
+  max-width: none;
+}
+body[data-page="library"] #alert:not(:empty) {
+  margin: 12px var(--pad);
+}
+header:empty {
+  display: none;
+}
