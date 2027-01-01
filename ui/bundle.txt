@@ -10,6 +10,7 @@ styles/settings.css
 styles/responsive.css
 styles/activity.css
 styles/memories.css
+styles/collections.css
 
 scripts/components.js
 scripts/state.js
@@ -22,6 +23,8 @@ scripts/settings.js
 scripts/activity.js
 scripts/memories.js
 scripts/studio.js
+scripts/collections.js
+scripts/composer.js
 scripts/app.js
 scripts/actions.js
 scripts/events.js

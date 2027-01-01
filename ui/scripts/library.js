@@ -51,6 +51,7 @@ const collections = [
   ["subs", "External subtitles"],
 ];
 function rowTitles(row) {
+  if (isCollection(row)) return collectionTitles(row);
   const entries = [];
   for (const m of state.movies) {
     if (m.meta.type !== row.kind) continue;
@@ -74,7 +75,7 @@ function rowTitles(row) {
 
 function rows() {
   return state.config.rows
-    .filter((r) => r.enabled)
+    .filter((r) => r.enabled && !personalRow(r))
     .map((r) => ({ ...r, titles: rowTitles(r) }))
     .filter((r) => r.titles.length);
 }
@@ -167,6 +168,10 @@ function library() {
     });
     return (
       `<div class="actionbar">${btn("clear", "Library", "back", "quiet")}<small>${count(found.length, "title")}</small></div>` +
+      collectionHeading(
+        s.config.rows.find((r) => r.id === listing && !personalRow(r)),
+        found.length,
+      ) +
       (found.length
         ? cards(found, true)
         : empty(
@@ -183,6 +188,7 @@ function library() {
   const missing = s.movies.filter((x) => !x.ids.length).length;
   return (
     (featured ? banner(featured, all) : "") +
+    collectionTiles(shelves.filter(isCollection)) +
     shelves
       .map(
         (r) =>

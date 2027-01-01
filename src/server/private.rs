@@ -28,6 +28,7 @@ pub fn rows() -> Vec<Row> {
         rule: String::new(),
         sort: "recorded".into(),
         enabled: true,
+        collection: Default::default(),
     })
     .collect()
 }
@@ -46,8 +47,8 @@ pub fn includes(row: &Row, m: &Movie, now: &str) -> bool {
         _ => false,
     }
 }
-pub fn manifest(source: &Source, key: &str) -> Value {
-    let mut manifest = addon::manifest(&rows());
+pub fn manifest(source: &Source, key: &str, rows: &[Row]) -> Value {
+    let mut manifest = addon::manifest(rows);
     manifest["id"] = json!(format!("local.cineso.personal.{}", &digest(key)[..12]));
     manifest["name"] = json!(match source.kind.as_str() {
         "films" => "Cineso Personal Films",
@@ -83,14 +84,15 @@ pub fn resolve(value: &mut Value, base: &str) {
         }
     }
 }
-pub async fn art(lib: &Library, id: &str) -> Response {
+pub async fn art(lib: &Library, id: &str, cover: bool) -> Response {
     let target = format!("art:{id}");
     if artwork::valid(id)
-        && lib.movies.iter().any(|m| {
-            ["poster", "background", "logo"]
-                .iter()
-                .any(|k| m.meta[*k] == target)
-        })
+        && (cover
+            || lib.movies.iter().any(|m| {
+                ["poster", "background", "logo"]
+                    .iter()
+                    .any(|k| m.meta[*k] == target)
+            }))
     {
         let dir = lib.artwork.clone();
         let id = id.to_owned();

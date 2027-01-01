@@ -6,7 +6,7 @@ mod private;
 mod routes;
 
 use crate::{
-    config::{Row, Settings},
+    config::{Preference, Row, Settings},
     library::Shared,
 };
 use activity::{Activity, SharedTracker};
@@ -25,11 +25,13 @@ struct ContextData {
     lib: Shared,
     cfg: Settings,
     rows: Arc<RwLock<Vec<Row>>>,
+    preference: Arc<RwLock<Preference>>,
 }
 
 pub struct Server {
     runtime: tokio::runtime::Runtime,
     rows: Arc<RwLock<Vec<Row>>>,
+    preference: Arc<RwLock<Preference>>,
     tracker: SharedTracker,
 }
 impl Server {
@@ -52,7 +54,9 @@ impl Server {
         let rows = Arc::new(RwLock::new(cfg.rows.clone()));
         let tracker = SharedTracker::default();
         tracker.lock().unwrap().set_history(cfg.keep_history);
+        let preference = Arc::new(RwLock::new(cfg.preference));
         let state = Arc::new(ContextData {
+            preference: preference.clone(),
             activity: tracker.clone(),
             cfg,
             lib,
@@ -73,10 +77,15 @@ impl Server {
             .await;
         });
         Ok(Self {
+            preference,
             runtime: rt,
             rows,
             tracker,
         })
+    }
+
+    pub fn set_preference(&self, pref: Preference) {
+        *self.preference.write().unwrap() = pref;
     }
 
     pub fn set_rows(&self, rows: Vec<Row>) {

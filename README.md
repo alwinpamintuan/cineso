@@ -16,9 +16,9 @@
 
 Cineso reads local folders and Windows network shares. It serves the original files over your home network and keeps sharing from the system tray when you close the window.
 
-**New in 0.6.0** / [Your Library](docs/roadmap.md)
+**New in 0.7.0** / [Personal Collections](docs/guide.md#personal-collections)
 
-Choose **Memories** for a folder of home videos. Browse a timeline, pick covers and turn an album into a continuous reel. Personal folders skip online matching and start with sharing off. See [Personal libraries](docs/guide.md#personal-libraries) before adding family footage.
+Open **Organize → New collection**. Try **Under 90 minutes**, **4K HDR with Atmos** or **Shows without gaps**. You can also pick titles yourself, arrange them in order and choose a cover. Drag rows into place and set a preferred stream in **Settings**.
 
 ## Start watching
 
@@ -33,6 +33,7 @@ Choose **Memories** for a folder of home videos. Browse a timeline, pick covers 
 
 | Goal | Where to go |
 | --- | --- |
+| Build, reorder and export custom rows | [Personal Collections](docs/guide.md#personal-collections) |
 | Browse family clips by date or share a single album folder | [Personal libraries](docs/guide.md#personal-libraries) |
 | Pick a cover or turn an event into a continuous MP4 | [Cover Studio and reels](docs/guide.md#cover-studio-and-memory-reels) |
 | Correct a match and label different cuts | [Match Studio](docs/guide.md#match-studio) |

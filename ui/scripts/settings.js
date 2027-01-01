@@ -89,6 +89,7 @@ function settings() {
     off +
     "></div></div>" +
     '<h2 class="group">Streaming</h2><div class="panel">' +
+    preferenceSetting() +
     sw(
       "prevent_sleep",
       "Keep this PC awake during streams",

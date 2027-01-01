@@ -5,7 +5,8 @@ use super::{
     private,
 };
 use crate::{
-    library::{Library, health, norm, rank},
+    config::{Preference, Row},
+    library::{Library, collections, norm},
     media::subtitles,
 };
 use axum::{
@@ -52,26 +53,61 @@ pub(super) async fn request(
         return StatusCode::NOT_FOUND.into_response();
     };
     let all = ctx.lib.read().unwrap().clone();
-    let (lib, source) = if key == ctx.cfg.key {
-        (all.as_ref(), None)
+    let (lib, source, folder) = if key == ctx.cfg.key {
+        (all.as_ref(), None, None)
     } else if let Some((root, src)) = ctx.cfg.sources.iter().find(|(p, src)| {
         src.personal() && src.share && ctx.cfg.links.get(*p).is_some_and(|k| k == key)
     }) && let Some(scoped) = all.private.get(root)
     {
-        (scoped, Some(src))
+        (scoped, Some(src), Some(root.as_str()))
     } else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let base = format!("http://{}:{}/{key}", ctx.cfg.ip, ctx.cfg.port);
     ctx.activity.lock().unwrap().seen(peer.ip());
+    // Resolve scope once, before any listing, art or metadata lookup.
+    let scoped_rows = || {
+        let mut rows = if source.is_some() {
+            private::rows()
+        } else {
+            Vec::new()
+        };
+        rows.extend(
+            ctx.rows
+                .read()
+                .unwrap()
+                .iter()
+                .filter(|r| {
+                    r.enabled
+                        && if let Some(root) = folder {
+                            r.collection.personal && r.source == root
+                        } else {
+                            !r.collection.personal && !ctx.cfg.personal(&r.source)
+                        }
+                })
+                .cloned(),
+        );
+        rows
+    };
     let response = if path == "manifest.json" {
-        Json(match source {
-            Some(src) => private::manifest(src, key),
-            None => manifest(&ctx.rows.read().unwrap()),
-        })
-        .into_response()
+        let rows = scoped_rows();
+        let mut data = match source {
+            Some(src) => private::manifest(src, key, &rows),
+            None => manifest(&rows),
+        };
+        if let Some(catalogs) = data["catalogs"].as_array_mut() {
+            for (entry, row) in catalogs.iter_mut().zip(&rows) {
+                if let Some(id) = row.collection.art.strip_prefix("art:") {
+                    entry["poster"] = json!(format!("{base}/art/{id}"));
+                }
+            }
+        }
+        Json(data).into_response()
     } else if let Some(id) = path.strip_prefix("art/") {
-        private::art(lib, id).await
+        let cover = scoped_rows()
+            .iter()
+            .any(|r| r.collection.art.strip_prefix("art:") == Some(id));
+        private::art(lib, id, cover).await
     } else if let Some(file) = path.strip_prefix("captions/") {
         captions(lib, file).await
     } else if let Some(file) = path.strip_prefix("play/") {
@@ -82,9 +118,17 @@ pub(super) async fn request(
         let kind = parts.next().unwrap_or("");
         let id = parts.next().unwrap_or("");
         match resource {
-            "catalog" => catalog(&ctx, lib, kind, id, &uri, &base, source.map(|s| s.search)),
+            "catalog" => catalog(
+                &scoped_rows(),
+                lib,
+                kind,
+                id,
+                &uri,
+                &base,
+                source.map(|s| s.search),
+            ),
             "meta" => metadata(lib, kind, id, &base),
-            "stream" => streams(lib, kind, id, &base),
+            "stream" => streams(lib, kind, id, &base, *ctx.preference.read().unwrap()),
             _ => StatusCode::NOT_FOUND.into_response(),
         }
     } else {
@@ -167,7 +211,7 @@ fn metadata(lib: &Library, kind: &str, id: &str, base: &str) -> Response {
     Json(json!({"meta":meta})).into_response()
 }
 
-fn streams(lib: &Library, kind: &str, id: &str, base: &str) -> Response {
+fn streams(lib: &Library, kind: &str, id: &str, base: &str, pref: Preference) -> Response {
     let Some((public, episode)) = stream_key(kind, id) else {
         return Json(json!({"streams":[]})).into_response();
     };
@@ -178,7 +222,7 @@ fn streams(lib: &Library, kind: &str, id: &str, base: &str) -> Response {
         .flat_map(|m| &m.versions)
         .filter(|v| episode.is_none_or(|ep| v.episodes.contains(&ep)))
         .collect::<Vec<_>>();
-    list.sort_by_key(|v| -rank(v));
+    list.sort_by_key(|v| collections::priority(pref, v));
     let mut counts = std::collections::HashMap::new();
     for video in &list {
         *counts.entry(&video.quality).or_insert(0usize) += 1;
@@ -191,7 +235,7 @@ fn streams(lib: &Library, kind: &str, id: &str, base: &str) -> Response {
 }
 
 fn catalog(
-    ctx: &ContextData,
+    rows: &[Row],
     lib: &Library,
     kind: &str,
     id: &str,
@@ -199,11 +243,6 @@ fn catalog(
     base: &str,
     personal: Option<bool>,
 ) -> Response {
-    let rows = if personal.is_some() {
-        private::rows()
-    } else {
-        ctx.rows.read().unwrap().clone()
-    };
     let Some(row) = rows
         .iter()
         .find(|r| r.kind == kind && r.id == id && r.enabled)
@@ -228,61 +267,11 @@ fn catalog(
         }
     }
     let today = crate::library::personal::today();
-    let mut results = lib
-        .movies
-        .iter()
-        .filter(|m| {
-            m.kind() == kind
-                && (personal.is_none() || private::includes(row, m, &today))
-                && m.versions.iter().any(|v| health::accepts(row, m, v))
-                && (query.is_empty()
-                    || norm(m.meta["name"].as_str().unwrap_or("")).contains(&query))
-        })
-        .collect::<Vec<_>>();
-    results.sort_by_cached_key(|m| {
-        let score = match row.sort.as_str() {
-            "recorded" => m.meta["date"]
-                .as_str()
-                .and_then(|s| s.replace('-', "").parse().ok())
-                .unwrap_or(0),
-            "year" => m.meta["releaseInfo"]
-                .as_str()
-                .and_then(|x| x.get(..4))
-                .and_then(|x| x.parse().ok())
-                .unwrap_or(0),
-            "recent" => m
-                .versions
-                .iter()
-                .filter(|v| health::accepts(row, m, v))
-                .map(|v| v.modified)
-                .max()
-                .unwrap_or(0),
-            "added" => m
-                .versions
-                .iter()
-                .filter(|v| health::accepts(row, m, v))
-                .map(|v| v.added)
-                .max()
-                .unwrap_or(0),
-            "quality" => m
-                .versions
-                .iter()
-                .filter(|v| health::accepts(row, m, v))
-                .map(|v| rank(v) as u64)
-                .max()
-                .unwrap_or(0),
-            _ => 0,
-        };
-        (
-            std::cmp::Reverse(score),
-            norm(m.meta["name"].as_str().unwrap_or("")),
-        )
+    let results = collections::select(row, lib, &query, |m| {
+        personal.is_none() || row.collection.personal || private::includes(row, m, &today)
     });
-    // Deduplicate after applying row filters and sorting, before pagination.
-    let mut seen = std::collections::HashSet::new();
     let metas = results
         .into_iter()
-        .filter(|m| seen.insert(m.catalog_id()))
         .skip(offset)
         .take(100)
         .map(|m| {

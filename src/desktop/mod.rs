@@ -1,6 +1,7 @@
 //! Owns the Windows event loop and coordinates the tray, WebView and workers.
 mod activity;
 mod app;
+mod collections;
 mod idle;
 mod ipc;
 mod studio;
@@ -30,6 +31,7 @@ enum Msg {
     AutoCheck,
     Update(updates::Status),
     Action(String),
+    Collection(u64, Value),
     Progress(u64, monitor::Progress),
     Compared(u64, String, Result<bool>),
     Folder(String),
@@ -243,11 +245,22 @@ fn run() -> Result<()> {
                 send(&view, "folder", json!(path));
                 return;
             }
+            Event::UserEvent(Msg::Collection(n, response)) if n == app.serial => {
+                send(&view, "collection", response);
+                return;
+            }
             Event::UserEvent(Msg::Action(raw)) => {
                 idle.reset();
                 let Ok(msg) = serde_json::from_str::<Value>(&raw) else {
                     return;
                 };
+                if msg["action"]
+                    .as_str()
+                    .is_some_and(|a| a.starts_with("collection"))
+                {
+                    app.collection_request(&msg);
+                    return;
+                }
                 if msg["action"] == "restartUpdate" {
                     if app.reel.is_some()
                         || !updates::can_restart(app.server.is_some(), app.auto, &app.update)

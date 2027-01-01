@@ -26,23 +26,23 @@ function organize() {
   return `<div class="heading"><h2>Media folders</h2>${btn("browse", "Add folder", "plus", "", locked)}</div>
  <div class="panel roots">${roots(folders, locked)}
  ${locked ? '<div class="simple"><p>Stop sharing to change folders. You can still edit rows.</p></div>' : `<div class="field"><label for="networkPath">Local path or Windows share</label><div class="flex"><input id="networkPath" placeholder="\\\\NAS\\Movies" value="${esc(pathInput)}">${btn("addPath", "Add path", "plus")}</div><p>Choose a library type before saving. Personal films, Memories and Other videos use separate links and skip online matching.</p></div>`}</div>
+ ${collectionIntro()}
  <div class="heading"><h2>Library rows</h2>${btn("addRow", "Add row", "plus")}</div>
- <p>Arrange the shelves here and in the Nuvio add-on. Hiding a row keeps the files searchable.</p>
+ <p>Drag the handles or use the arrows to reorder rows. Hiding a row keeps its files available.</p>
  <div class="presets"><span>Smart rows</span>${collections
    .slice(1)
    .map(([k, t]) => btn("preset:" + k, t, "plus", "quiet"))
    .join("")}</div>
  <div class="panel editors">${draft.rows
    .map(
-     (r, i) => `<div class="rowEditor">
- <div class="flex">${ib("up:" + i, "up", "Move row up") + ib("down:" + i, "down", "Move row down")}
- <input id="row-${i}" data-row="${i}" data-prop="name" maxlength="60" aria-label="Row name" value="${esc(r.name)}">
- <small id="preview-${i}" class="previewCount">${previewCount(r)}</small><button role="switch" aria-label="Show row" class="switch" data-do="showRow:${i}" aria-checked="${r.enabled}"></button>
- ${ib("removeRow:" + i, "close", "Delete row")}</div>
- <div class="rowFields">${selectRow(i, "kind", "Content", [
-   ["movie", "Movies"],
-   ["series", "TV shows"],
- ])}
+     (r, i) => `<div class="rowEditor" data-index="${i}">
+ ${rowControls(r, i)}${
+   isCollection(r)
+     ? collectionSummary(r, i)
+     : ` <div class="rowFields">${selectRow(i, "kind", "Content", [
+         ["movie", "Movies"],
+         ["series", "TV shows"],
+       ])}
  ${selectRow(i, "source", "Folder", [["", "All folders"], ...folders.filter((f) => !personalPaths(draft).includes(f)).map((f) => [f, f])])}
  ${selectRow(i, "rule", "Collection", collections)}
  ${selectRow(i, "sort", "Order", [
@@ -51,7 +51,8 @@ function organize() {
    ["added", "Date added"],
    ["year", "Release year"],
    ["quality", "Resolution"],
- ])}</div></div>`,
+ ])}</div>`
+ }</div>`,
    )
    .join("")}</div>
  <p class="footnote">Nuvio may cache its rows. Refresh the add-on or re-add the same link if changes do not appear.</p>${saveBar()}`;

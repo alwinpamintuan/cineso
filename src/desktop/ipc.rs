@@ -3,7 +3,7 @@ use super::{App, Msg, post};
 use anyhow::{Context, Result, ensure};
 use cineso::{
     config,
-    library::{self, catalog, health},
+    library::{self, catalog, collections, health},
     media::inspection,
 };
 use serde_json::{Value, json};
@@ -21,6 +21,7 @@ impl App {
             .iter()
             .map(|m| {
                 let mut row = json!(m);
+                row["catalogId"] = json!(m.catalog_id());
                 if m.kind() == "series" {
                     row["meta"] = m.detail();
                     row["gaps"] = json!(health::gaps(m));
@@ -37,10 +38,19 @@ impl App {
                     obj["rules"] = json!(rules);
                     obj["rank"] = json!(library::rank(v));
                 }
+                let mut order: Vec<_> = m.versions.iter().enumerate().collect();
+                order.sort_by_key(|(_, v)| collections::priority(self.s.preference, v));
+                let mut versions = row["versions"].take();
+                row["versions"] =
+                    Value::Array(order.into_iter().map(|(i, _)| versions[i].take()).collect());
                 row
             })
             .collect::<Vec<_>>();
         json!({
+            "rowMembers":self.s.rows.iter().filter(|r|!r.collection.mode.is_empty()).map(|r|{
+                let ids=collections::preview(r,&data).into_iter().map(|m|&m.id).collect::<Vec<_>>();
+                (r.id.clone(),json!(ids))
+            }).collect::<serde_json::Map<String,Value>>(),
             "personal":data.private.values().flat_map(|lib|lib.movies.iter()).map(|m|{
                 let mut row=json!(m);
                 row["meta"]=m.detail();

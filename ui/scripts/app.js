@@ -107,6 +107,7 @@ function render() {
 }
 
 window.receive = (type, msg) => {
+  if (type === "collection") return replySet(msg);
   if (type === "studio") return studioReply(msg);
   if (type === "restored") {
     page = "organize";
@@ -133,6 +134,7 @@ window.receive = (type, msg) => {
     draft = structuredClone(msg.config);
   }
   if (applied) {
+    draftResults.clear();
     draft = structuredClone(msg.config);
     toast(page === "organize" ? "Library saved" : "Settings saved");
     if (!state.config.folder && draft.folder) page = "library";

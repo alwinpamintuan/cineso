@@ -186,3 +186,61 @@ test("a new source requires a type and personal search starts switched off", () 
   assert.doesNotMatch(personal, / checked/);
   assert.doesNotMatch(personal, /Main add-on link/);
 });
+
+test("dragging and arrow controls move a single row without wrapping", () => {
+  const rows = ["Movies", "Friday", "TV"];
+  const { run } = desktop({ config: { rows } });
+  run("moveShelf(draft.rows,0,2)");
+  assert.deepEqual(rows, ["Friday", "TV", "Movies"]);
+  run("moveShelf(draft.rows,1,0);moveShelf(draft.rows,0,-1);moveShelf(draft.rows,2,3)");
+  assert.deepEqual(rows, ["TV", "Friday", "Movies"]);
+});
+
+test("collection choices respect the folder and saved order, including private shelves", () => {
+  const item = (id, catalogId, source) => ({
+    id,
+    catalogId,
+    meta: { type: "movie" },
+    versions: [{ source }],
+  });
+  const rows = [
+    { id: "cinema", kind: "movie", enabled: true, source: "", collection: { mode: "picks" } },
+    {
+      id: "album",
+      kind: "movie",
+      enabled: true,
+      source: "home",
+      collection: { mode: "smart", personal: true },
+    },
+  ];
+  const { run } = desktop({
+    config: { rows },
+    movies: [
+      item("first", "tt1", "disk"),
+      item("alias", "tt1", "share"),
+      item("second", "tt2", "disk"),
+    ],
+    personal: [item("local", "local", "home"), item("other", "other", "private")],
+    rowMembers: {
+      cinema: ["second", "missing", "local", "first"],
+      album: ["other", "local", "first"],
+    },
+  });
+  assert.equal(run("availableTitles(draft.rows[0]).map(x=>x.id).join()"), "first,second");
+  assert.equal(run("availableTitles({...draft.rows[0],source:'share'})[0].id"), "alias");
+  assert.equal(run("availableTitles({...draft.rows[1],source:''}).length"), 0);
+  assert.equal(run("rows().map(r=>r.id).join()"), "cinema");
+  assert.equal(run("rows()[0].titles.map(x=>x.id).join()"), "second,first");
+  assert.equal(run("rowTitles(draft.rows[1]).map(x=>x.id).join()"), "local");
+});
+
+test("quick starts use strict runtime, HDR, audio and episode conditions", () => {
+  const { run } = desktop();
+  assert.equal(
+    run(
+      '["minutes","quality","range","audio","episodes"].map(makeCondition).map(r=>r.op+"="+r.value).join()',
+    ),
+    "under=90,min=2160,eq=HDR,eq=Atmos,eq=complete",
+  );
+  assert.doesNotMatch(run('choiceOptions([["a","<Film>"]],"a")'), /<Film>/);
+});

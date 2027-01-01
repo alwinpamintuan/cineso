@@ -1,5 +1,7 @@
 //! Serializable settings and validation shared by the desktop and server.
 pub mod backup;
+pub mod collections;
+pub use collections::{Collection, Filter, Preference};
 mod store;
 mod windows;
 
@@ -24,10 +26,12 @@ pub struct Row {
     #[serde(default)]
     pub rule: String,
     pub enabled: bool,
+    #[serde(default)]
+    pub collection: Collection,
 }
 
 impl Row {
-    fn new(id: &str, name: &str, kind: &str) -> Self {
+    pub fn new(id: &str, name: &str, kind: &str) -> Self {
         Self {
             id: id.into(),
             name: name.into(),
@@ -36,6 +40,7 @@ impl Row {
             sort: "title".into(),
             rule: String::new(),
             enabled: true,
+            collection: Default::default(),
         }
     }
 }
@@ -64,6 +69,7 @@ pub struct Settings {
     pub sources: Sources,
     pub links: std::collections::BTreeMap<String, String>,
     pub rows: Vec<Row>,
+    pub preference: Preference,
     pub ip: String,
     pub port: u16,
     pub online: bool,
@@ -83,6 +89,7 @@ impl Default for Settings {
             folder: String::new(),
             extra: vec![],
             sources: Default::default(),
+            preference: Default::default(),
             links: Default::default(),
             rows: vec![
                 Row::new("shared", "Movies", "movie"),
@@ -172,6 +179,7 @@ impl Settings {
         }
         let mut used = std::collections::HashSet::new();
         for row in &self.rows {
+            row.validate_collection()?;
             ensure!(
                 !row.id.is_empty()
                     && row
@@ -186,28 +194,15 @@ impl Settings {
                 "Enter a row name up to 60 characters."
             );
             ensure!(
-                matches!(
-                    row.rule.as_str(),
-                    "" | "hdr4k" | "dv" | "new" | "anime" | "subs"
-                ),
-                "Choose a collection rule."
-            );
-            ensure!(
-                matches!(row.kind.as_str(), "movie" | "series")
-                    && matches!(
-                        row.sort.as_str(),
-                        "title" | "recent" | "year" | "quality" | "added"
-                    ),
-                "Choose a row type and order."
-            );
-            ensure!(
-                row.source.is_empty()
-                    || (!self.personal(&row.source) && self.folders().any(|p| p == &row.source)),
+                self.personal(&row.source) == row.collection.personal
+                    && (row.source.is_empty() || self.folders().any(|p| p == &row.source)),
                 "Select an existing folder for each row."
             );
         }
         ensure!(
-            self.rows.iter().any(|r| r.enabled),
+            self.rows
+                .iter()
+                .any(|r| r.enabled && !r.collection.personal),
             "Keep at least one row visible."
         );
         let ip = self

@@ -1,5 +1,6 @@
 //! Catalog matching and the shared, read-only library snapshot.
 pub mod catalog;
+pub mod collections;
 pub mod health;
 mod model;
 pub mod monitor;

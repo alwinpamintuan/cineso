@@ -51,7 +51,7 @@ document.addEventListener("change", (e) => {
   draft.sources ??= {};
   if (field === "kind") {
     draft.sources[p] = { kind: t.value, share: false, search: false, history: false, seasons: [] };
-    if (localType(t.value)) draft.rows = draft.rows.filter((r) => r.source !== p);
+    draft.rows = draft.rows.filter((r) => r.source !== p || personalRow(r) === localType(t.value));
   } else if (field === "seasons") {
     draft.sources[p].seasons = t.value.trim()
       ? t.value
@@ -176,6 +176,7 @@ function memories() {
     today: "On This Day",
     favorite: "Favorites",
     reel: "Reels",
+    ...(state.config.rows?.some((r) => personalRow(r) && r.enabled) ? { sets: "Collections" } : {}),
   };
   let top =
     `<div class="memoryNav">${Object.entries(tabs)
@@ -190,6 +191,7 @@ function memories() {
   if (!state.progress.ffmpeg)
     top +=
       '<p class="footnote">Install FFmpeg for automatic stills, Cover Studio and reels. Custom artwork works without it.</p>';
+  if (memoryTab === "sets") return top + privateCollections();
   if (!items.length)
     return (
       top +
@@ -230,6 +232,7 @@ function memories() {
 }
 document.addEventListener("input", (e) => {
   if (e.target.id === "memPath") {
+    memoryShelf = "";
     memoryPath = personalPaths(state.config)[e.target.value] || "";
     render();
   }
@@ -242,6 +245,7 @@ function memoryAction(a, b) {
   const [op, arg] = a.split(":"),
     id = b.dataset.id;
   if (op === "memTab") {
+    memoryShelf = "";
     memoryTab = arg;
     memoryYear = "";
     memoryID = memoryParent = "";

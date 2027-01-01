@@ -39,12 +39,13 @@ Released. Matched movies, series and episodes use consistent identifiers across 
 
 ## 0.7.0 / Personal Collections
 
-- [ ] Combine folder, quality, HDR, audio, language, genre, runtime, date and episode completeness rules.
-- [ ] Create hand-picked collections with custom artwork.
-- [ ] Reorder rows by dragging and choose stream quality preferences.
-- [ ] Import and export collection definitions without including private add-on links.
+- [x] Combine up to 16 conditions with **Match all** or **Match any** and preview matching titles. Choose a folder, resolution, HDR format, audio format, audio or subtitle language, genre, runtime, year, date and episode gaps.
+- [x] Start with **Under 90 minutes**, **4K HDR with Atmos** or **Shows without gaps**.
+- [x] Pick titles by hand, arrange them in order and add custom artwork. Keep collections of personal videos and albums inside their own folder.
+- [x] Drag rows into place or use the arrows. Choose which stream appears first without hiding other copies.
+- [x] Import and export collection definitions without private add-on links, keys, folder assignments or artwork. Keep local artwork and preferences in library backups.
 
-Example rows include movies under 90 minutes, 4K HDR movies with Atmos and shows with no known missing episodes.
+[Collection guide](guide.md#personal-collections) / [Release notes](https://github.com/alwinpamintuan/cineso/releases/tag/v0.7.0)
 
 ## 0.8.0 / The Cinema Experience
 

@@ -148,6 +148,7 @@ impl App {
         }
         if let Some(server) = &self.server {
             server.set_rows(next.rows.clone());
+            server.set_preference(next.preference);
             server.set_history(next.keep_history);
         }
         self.s = next;

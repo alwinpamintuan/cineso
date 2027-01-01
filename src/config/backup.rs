@@ -18,6 +18,8 @@ struct Archive {
     folders: Vec<String>,
     sources: Sources,
     rows: Vec<Row>,
+    #[serde(default)]
+    preference: super::Preference,
     matches: Vec<(String, i64, String)>,
     entries: BTreeMap<String, Note>,
     slots: Vec<(String, String, u32)>,
@@ -57,6 +59,14 @@ fn read(file: &Path) -> Result<Archive> {
     Ok(a)
 }
 fn collect(a: &mut Archive, dir: &Path) -> Result<()> {
+    for row in &a.rows {
+        if let Some(id) = row.collection.art.strip_prefix("art:")
+            && !a.images.contains_key(id)
+        {
+            let (_, bytes) = artwork::read(dir, id)?;
+            a.images.insert(id.to_owned(), STANDARD.encode(bytes));
+        }
+    }
     for note in a.entries.values() {
         for key in [&note.cover, &note.background] {
             if let Some(id) = key.strip_prefix("art:")
@@ -107,6 +117,7 @@ pub fn export(db: &Connection, s: &Settings, dir: &Path, file: &Path) -> Result<
         folders: s.folders().cloned().collect(),
         sources: s.sources.clone(),
         rows: s.rows.clone(),
+        preference: s.preference,
         ..Default::default()
     };
     for source in a.sources.values_mut() {
@@ -142,6 +153,13 @@ pub fn restore(db: &Connection, current: &Settings, dir: &Path, file: &Path) -> 
     let mut s = current.clone();
     s.folder = a.folders.first().cloned().unwrap_or_default();
     s.extra = a.folders.iter().skip(1).cloned().collect();
+    s.preference = a.preference;
+    for row in &mut a.rows {
+        if let Some(id) = row.collection.art.strip_prefix("art:") {
+            let bytes = a.images.get(id).context("Missing collection artwork.")?;
+            row.collection.art = artwork::custom(dir, &STANDARD.decode(bytes)?)?;
+        }
+    }
     s.rows = a.rows.clone();
     s.sources = a.sources.clone();
     for source in s.sources.values_mut() {

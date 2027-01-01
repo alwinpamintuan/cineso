@@ -41,7 +41,14 @@ document.addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.do;
   if (Object.hasOwn(pages, a)) return go(a);
-  if (studioAction(a, b) || memoryAction(a, b) || activityAction(a, b) || editAction(a, b)) return;
+  if (
+    collectionAction(a, b) ||
+    studioAction(a, b) ||
+    memoryAction(a, b) ||
+    activityAction(a, b) ||
+    editAction(a, b)
+  )
+    return;
   if (a === "checkUpdates" || a === "restartUpdate") {
     if (dirty()) return toast("Save or discard changes first");
     if (a === "restartUpdate") {
@@ -103,6 +110,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (a === "revert") {
+    draftResults.clear();
     draft = structuredClone(state.config);
     render();
     return;
@@ -130,7 +138,8 @@ document.addEventListener("click", (e) => {
       post("save", draft);
     };
     if (page === "organize" && !draft.folder) return toast("Choose a folder first");
-    if (!draft.rows.some((r) => r.enabled)) return toast("Keep at least one visible row");
+    if (!draft.rows.some((r) => r.enabled && !personalRow(r)))
+      return toast("Keep at least one main row visible");
     if (draft.rows.some((r) => !r.name.trim())) return toast("Give every row a name");
     if (
       (state.config.folder || personalPaths(draft).some((p) => draft.sources[p].share)) &&
@@ -154,6 +163,7 @@ document.addEventListener("click", (e) => {
   post(a);
 });
 document.addEventListener("keydown", (e) => {
+  if ($("#collectionDialog").open) return;
   if ($("#studio").open) {
     if (e.key === "Enter" && e.target.id === "matchQuery") {
       e.preventDefault();

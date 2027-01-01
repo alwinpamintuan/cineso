@@ -53,10 +53,19 @@ pub fn matches_rule(rule: &str, m: &Movie, v: &Video) -> bool {
 }
 
 pub fn gaps(m: &Movie) -> Vec<String> {
+    missing_for(&[m], "")
+}
+
+pub(super) fn missing_for(group: &[&Movie], folder: &str) -> Vec<String> {
     // Count only seasons present locally. Specials and future releases are not gaps.
     let today = time::OffsetDateTime::now_utc().date().to_string();
     let mut seasons: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();
-    for &(s, e) in m.versions.iter().flat_map(|v| &v.episodes) {
+    for &(s, e) in group
+        .iter()
+        .flat_map(|m| &m.versions)
+        .filter(|v| folder.is_empty() || v.source == folder)
+        .flat_map(|v| &v.episodes)
+    {
         if s > 0 && e > 0 {
             seasons.entry(s).or_default().insert(e);
         }
@@ -65,7 +74,7 @@ pub fn gaps(m: &Movie) -> Vec<String> {
     for (s, found) in seasons {
         let mut expected = BTreeSet::new();
         let mut catalogued = false;
-        for ep in &m.episode_info {
+        for ep in group.iter().flat_map(|m| &m.episode_info) {
             if ep["season"].as_u64() != Some(s.into()) {
                 continue;
             }

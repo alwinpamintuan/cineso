@@ -62,6 +62,7 @@ fn shows_across_folders() {
         source: paths[1].clone(),
         sort: "recent".into(),
         enabled: true,
+        collection: Default::default(),
     });
     cfg.validate().unwrap();
     let server = server::Server::serve(

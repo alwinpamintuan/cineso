@@ -24,7 +24,7 @@ pub fn mime(ext: &str) -> Option<&'static str> {
     }
 }
 
-fn language(part: &str) -> Option<&str> {
+pub(crate) fn language(part: &str) -> Option<&str> {
     Some(match part {
         "en" | "english" => "eng",
         "ja" | "jp" | "japanese" => "jpn",

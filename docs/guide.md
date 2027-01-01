@@ -96,7 +96,7 @@ Movie and show posters, backgrounds and logos are cached on disk when available.
 
 ## Backup and restore
 
-In **Settings → Library backup**, save a new JSON file. It contains folder paths, types, rows, matches, local edits, custom artwork and album episode numbers. It excludes link keys, device names, history, generated reels, video files and automatic artwork caches. Store it privately. Exports require a new filename and are limited to 256 MB.
+In **Settings → Library backup**, save a new JSON file. It contains folder paths, types, rows, collections, stream preference, matches, local edits, custom artwork and album episode numbers. It excludes link keys, device names, history, generated reels, video files and automatic artwork caches. Store it privately. Exports require a new filename and are limited to 256 MB.
 
 Back up the current library first. Wait for scanning and rendering to finish, stop sharing and select **Restore**. Use a trusted Cineso export. Restore replaces the library configuration, matches and edits in one database transaction. It rotates the main link, clears all personal links and turns off automatic sharing and online matching. Review the paths and settings before enabling either. Reinstall the new links in Nuvio. Keep paths unchanged for the closest match to saved local IDs.
 
@@ -132,6 +132,42 @@ In **Organize**, choose a preset above the row list or change **Collection** in 
 | External subtitles | A file with a matched SRT, ASS, SSA or WebVTT sidecar |
 
 Cineso recognizes PQ, HLG, HDR10+ and Dolby Vision when the corresponding metadata is present. Some containers expose only a PQ signal. Ten-bit video by itself cannot establish HDR. Empty shelves stay out of the Windows library. If Nuvio has cached its row list, refresh the add-on or re-add the link.
+
+## Personal collections
+
+Open **Organize → New collection** after saving your folders. To build on an existing row, choose **Rules** beside its name.
+
+1. Choose **Smart** for a collection that updates with your library, or **Hand-picked** to search and select titles yourself. Pick a content type and folder. A personal folder offers videos and albums.
+2. Name the collection. Select **Artwork** to choose a JPEG or PNG up to 8 MB. A wide image works well on the collection card.
+3. Check the preview. For a hand-picked list, choose **My order** and use the arrows beside the selected titles. You can also sort automatically.
+4. Select **Add collection** or **Apply changes**. Drag a row by its handle or use the up and down arrows. Select **Save changes** in Organize to publish your edits.
+5. Browse the new row in **Library**, or open **Memories → Collections** for a personal folder. If Nuvio still shows an older layout, refresh the add-on. Some players use their own row order or omit collection artwork.
+
+### Try a smart collection
+
+Choose one of these starters in a blank smart collection. Each one gives you editable rules.
+
+| Starter | How Cineso chooses titles |
+| --- | --- |
+| Under 90 minutes | A movie copy runs for less than 90 minutes. Cineso uses measured runtime first and falls back to the movie runtime when available. |
+| 4K HDR with Atmos | A single file has at least 4K resolution, an HDR signal and an Atmos audio track. |
+| Shows without gaps | Regular seasons present in the chosen folders have no known missing episodes. Cineso skips specials and future releases. Without release dates it checks the numbering up to the last local episode. Entirely absent seasons fall outside this check. |
+
+Select **Add rule** for up to 16 conditions. With **Match all**, the same file must satisfy every file condition. If you request English and Atmos, one track must have both. **Match any** accepts any one condition. The folder and any existing preset always apply. Opening a matching title still gives you every available version.
+
+You can also filter by genre, subtitle language, release year, date added, file modification date or personal recording date. **Last N days** includes today and uses UTC calendar days. **On or after** and **On or before** include the day you choose. A missing detail cannot satisfy a condition that needs it. Install FFprobe for measured audio, HDR and runtime details.
+
+### Set a preferred stream
+
+Open **Settings → Streaming → Preferred stream**. The default puts the highest resolution first. Choose a limit of 4K, 1080p or 720p to put the highest resolution within that limit first. If all copies exceed it, Cineso prefers the closest larger version. You can also prefer the smallest file, HDR or SDR. Save to apply the new order to subsequent stream lists. Playback continues and your player can apply its own sorting.
+
+### Share a collection definition
+
+Choose **Export collection** on a collection row and save a new JSON file. It includes the name, rules, sort order, folder type and selected title IDs. Review the name, rules and picks before sharing. Exports omit your add-on links, keys, local folder assignment, artwork and video files.
+
+In **Organize → Import**, open the file, select a local folder if prompted and check the preview before saving. Catalog IDs can match titles across PCs. Local IDs may show as unavailable in another library. For a private copy with folder paths, artwork and stream preferences, use [Library backup](#backup-and-restore).
+
+**Collections only organize browsing.** Creating or importing one leaves sharing settings alone. A personal collection belongs to one folder and stays off the main add-on. Anyone with that folder’s active link can access the whole folder, including videos outside your picks.
 
 ## External subtitles
 
