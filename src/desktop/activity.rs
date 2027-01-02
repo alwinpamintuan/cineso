@@ -162,6 +162,7 @@ mod tests {
         let records = (0..108)
             .map(|n| Record {
                 ip: ip.parse().unwrap(),
+                title_id: String::new(),
                 title: format!("Film {n}"),
                 started: n,
                 quality: "1080p".into(),

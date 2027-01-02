@@ -6,6 +6,19 @@ const esc = (x) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
 const paths = {
+  home: "M3 10 12 3l9 7v11h-6v-7H9v7H3z",
+  activity: "M2 12h5l3-9 4 18 3-9h5",
+  memories: "M3 5h18v14H3zM3 16l6-6 5 5 3-3 4 4M16 8h.2",
+  health: "M12 3l8 3v6c0 4-3 7-8 10-5-3-8-6-8-10V6zM9 12l2 2 4-5",
+  organize: "M3 6h6l2 2h10v12H3zM5 3h6l2 2h6",
+  stats: "M4 20V9m8 11V3m8 17V12",
+  picture: "M3 4h18v16H3zM3 17l6-7 5 5 3-3 4 4M16 8h.1",
+  menu: "M3 4h18v16H3zM9 4v16",
+  shuffle: "M3 6h3c5 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-3m4-6c1-2 2-3 4-3h3m-3-3 3 3-3 3",
+  command: "M9 9V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z",
+  expand: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
+  qr: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-3m-4-1v1m7-7v.2",
+
   screen: "M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M8 21h8M12 18v3",
   clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2",
   back: "M15 6l-6 6 6 6",
@@ -111,6 +124,9 @@ function img(url, cls = "") {
   else if (!url.startsWith("https://image.tmdb.org/t/p/")) return "";
   return (
     "<img " +
+    (cls === "wall" && url.startsWith("http://cineso.localhost/")
+      ? 'crossorigin="anonymous" '
+      : "") +
     (cls === "cover" ? 'loading="lazy" ' : "") +
     'alt="" referrerpolicy="no-referrer" class="' +
     cls +

@@ -88,6 +88,7 @@ function settings() {
     '"' +
     off +
     "></div></div>" +
+    desktopSettings() +
     '<h2 class="group">Streaming</h2><div class="panel">' +
     preferenceSetting() +
     sw(

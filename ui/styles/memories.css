@@ -3,12 +3,6 @@ body[data-page="memories"] #content,
 body[data-page="memories"] header {
   max-width: 1320px;
 }
-body:has([data-do="memories"]) nav {
-  gap: clamp(12px, 1.85vw, 32px);
-}
-body:has([data-do="memories"]) aside {
-  gap: clamp(13px, 2.8vw, 44px);
-}
 .memoryNav,
 .memoryMonth .heading,
 .studioTop,
@@ -438,29 +432,7 @@ body:has([data-do="memories"]) aside {
   background: #f4b68113;
   border-color: var(--accent);
 }
-@media (max-width: 1060px) {
-  body:has([data-do="memories"]) aside {
-    padding-inline: 16px;
-    gap: 14px;
-  }
-  body:has([data-do="memories"]) .brand {
-    font-size: 0;
-    gap: 0;
-  }
-  body:has([data-do="memories"]) nav {
-    gap: 12px;
-  }
-}
 @media (max-width: 845px) {
-  body:has([data-do="memories"]) nav {
-    gap: 10px;
-  }
-  body:has([data-do="memories"]) nav button {
-    font-size: 12px;
-  }
-  body:has([data-do="memories"]) #server .search {
-    width: 145px;
-  }
   .memoryNav button {
     padding: 6px 8px;
   }

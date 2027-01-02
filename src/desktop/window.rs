@@ -13,6 +13,7 @@ pub(super) fn webview(window: &Window, app: &App) -> Result<WebView> {
         .with_custom_protocol("cineso".into(), move |_, request| {
             let response = wry::http::Response::builder()
                 .header("X-Content-Type-Options", "nosniff")
+                .header("Access-Control-Allow-Origin", "null")
                 .header("Cache-Control", "no-store");
             match cineso::media::artwork::read(&art, request.uri().path().trim_start_matches('/')) {
                 Ok((mime, data)) => response

@@ -244,3 +244,74 @@ test("quick starts use strict runtime, HDR, audio and episode conditions", () =>
   );
   assert.doesNotMatch(run('choiceOptions([["a","<Film>"]],"a")'), /<Film>/);
 });
+
+test("Home respects shelf choices and keeps personal anniversaries opt-in", () => {
+  const { run } = desktop({ movies: [], personal: [] });
+  assert.equal(run("enabledShelf('today')"), false);
+  assert.equal(
+    run("prefs.order=['tonight','added','tonight','bad'];homeOrder().slice(0,2).join()"),
+    "tonight,added",
+  );
+  assert.equal(run("homeOrder().length"), 7);
+  assert.equal(run("prefs.hidden=['added'];enabledShelf('added')"), false);
+});
+test("home history resolves stable IDs and recommends related local titles", () => {
+  const movie = (id, name, genre) => ({
+    id,
+    meta: { name, genres: [genre] },
+    versions: [{ added: 5 }],
+  });
+  const movies = [
+    movie("a", "Year One", "Drama"),
+    movie("b", "Second", "Drama"),
+    movie("c", "Third", "Action"),
+  ];
+  const { run } = desktop({
+    movies,
+    history: [
+      { title_id: "private", title: "Second" },
+      { title_id: "a", title: "Old name" },
+      { title: "Year One" },
+    ],
+  });
+  assert.equal(run("recentMovies().map(x=>x.id).join()"), "a");
+  assert.equal(run("similar(state.movies,recentMovies()[0]).map(x=>x.id).join()"), "b");
+});
+test("a provider lookup has its own display without a playing session", () => {
+  const { run } = desktop({
+    sharing: true,
+    live: {
+      peers: { tv: { stage: "Checking streams", rates: [0], peak: 0 } },
+      sessions: [],
+      devices: { tv: 3 },
+      rates: [0],
+      mbps: 0,
+      total: 0,
+    },
+  });
+  const body = run("nowPlaying(currentLive())");
+  assert.match(body, /Checking streams/);
+  assert.match(body, /provider/);
+  assert.doesNotMatch(body, /Now playing/);
+});
+test("season rail escapes future titles and labels known gaps", () => {
+  const { run } = desktop();
+  const body = run(
+    'seasonRail({meta:{videos:[{season:1,episode:1}]},gaps:["S01E02"],schedule:[{season:1,episode:3,released:"2099-05-01",title:"<future>"}]},[1])',
+  );
+  assert.match(body, /S01E02/);
+  assert.match(body, /1 missing/);
+  assert.match(body, /&lt;future&gt;/);
+});
+
+test("bundled scripts preserve the WebView2 IPC namespace", () => {
+  const bridge = { webview: { postMessage() {} } };
+  const context = vm.createContext({
+    chrome: bridge,
+    document: { addEventListener() {} },
+    ipc: { postMessage() {} },
+  });
+  vm.runInContext("window=globalThis", context);
+  vm.runInContext(scripts, context);
+  assert.equal(context.chrome, bridge);
+});

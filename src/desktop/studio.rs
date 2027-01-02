@@ -98,7 +98,7 @@ impl App {
                 } else {
                     serde_json::from_value::<Note>(val["note"].clone())?
                 };
-                for image in [&n.cover, &n.background] {
+                for image in [&n.cover, &n.background, &n.logo] {
                     if let Some(key) = image.strip_prefix("art:") {
                         artwork::read(&art, key)?;
                     }
@@ -135,7 +135,9 @@ impl App {
                     .clone();
                 let capture = action == "frame";
                 let ms = val["ms"].as_u64().unwrap_or_default();
-                let field = if val["field"] == "background" {
+                let field = if val["field"] == "logo" {
+                    "logo"
+                } else if val["field"] == "background" {
                     "background"
                 } else {
                     "cover"

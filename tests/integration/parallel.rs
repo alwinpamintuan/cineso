@@ -41,6 +41,7 @@ fn parallel_playback_seeks_and_disconnects_are_independent() {
         let v = &lib.movies[0].versions[index];
         format!("{base}/play/{}.{}", v.id, v.ext)
     };
+    let title_id = lib.movies[0].id.clone();
     let (movie, alt) = (url(0), url(1));
     let server = Server::serve(listener, cfg, Arc::new(RwLock::new(Arc::new(lib)))).unwrap();
     let (tv, laptop) = (client(1), client(2));
@@ -52,6 +53,34 @@ fn parallel_playback_seeks_and_disconnects_are_independent() {
         404
     );
     assert!(server.sample().devices.is_empty());
+    // A diagnostics request must not fabricate playback or a viewer.
+    let peer = IpAddr::from([127, 0, 0, 1]);
+    assert!(
+        tv.head(&movie)
+            .header("User-Agent", "Cineso-Diagnostics")
+            .send()
+            .unwrap()
+            .status()
+            .is_success()
+    );
+    assert!(server.sample().peers.is_empty());
+    let get = |path: &str| {
+        tv.get(format!("{base}/{path}.json"))
+            .send()
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+    };
+    get("manifest");
+    let contact = server.sample();
+    assert_eq!(contact.peers[&peer].stage, "Connected");
+    assert!(contact.manifests.is_empty());
+    get("catalog/movie/shared");
+    assert_eq!(server.sample().peers[&peer].stage, "Browsing");
+    get(&format!("stream/movie/{title_id}"));
+    let checking = server.sample();
+    assert_eq!(checking.peers[&peer].stage, "Checking streams");
+    assert!(checking.sessions.is_empty() && checking.total == 0);
     assert_eq!(tv.head(&movie).send().unwrap().status(), 200);
     assert_eq!(
         tv.get(&movie)
@@ -84,6 +113,10 @@ fn parallel_playback_seeks_and_disconnects_are_independent() {
     c.read_exact(&mut bytes).unwrap();
     let live = server.sample();
     assert_eq!(live.devices.len(), 2);
+    assert_eq!(live.peers[&peer].stage, "Streaming");
+    assert!(live.peers[&peer].peak > 0.);
+    assert_eq!(live.sessions[0].record.title_id, title_id);
+    assert!(live.peers.values().all(|p| p.rates.len() <= 60));
     assert_eq!(live.sessions.len(), 2);
     assert_eq!(live.sessions[0].transfers, 2);
     assert_eq!(live.sessions[1].transfers, 1);

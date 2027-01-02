@@ -23,8 +23,8 @@ function banner(movie, all = null) {
  <div class="stage">
  ${all ? "" : poster(m)}
  <div class="story">
- <h1 class="screenTitle">${all ? img(m.logo, "wordmark") : ""}<span>${esc(m.name)}</span></h1>
- ${details(m)}${description}
+ <h1 class="screenTitle">${img(m.logo, "wordmark")}<span>${esc(m.name)}</span></h1>
+ ${details(m)}${description}${all ? "" : detailActions(movie)}
  ${all ? `<button class="openFilm" data-do="pick" data-id="${movie.id}">${icon(m.type === "series" ? "connect" : "film", 17)}${m.type === "series" ? "Browse episodes" : "View streams"}${icon("chevron", 14)}</button>` : ""}
  </div></div>
  ${all && all.length > 1 ? `<div class="seek">${ib("previous", "back", "Previous title")}<span>${pad(pos + 1)} <em>/</em> ${pad(all.length)}</span>${ib("next", "chevron", "Next title")}</div>` : ""}
@@ -90,7 +90,7 @@ function episodeView(x) {
   if (!seasons.includes(season)) season = seasons.find((n) => n > 0) ?? seasons[0];
   const episodes = videos.filter((v) => v.season === season);
   return `<div class="heading epTitle"><h2>Episodes</h2><select id="season" aria-label="Season">${seasons.map((n) => `<option value="${n}" ${n === season ? "selected" : ""}>${n ? "Season " + n : "Specials"}</option>`).join("")}</select></div>
- <div class="episodes">${episodes
+ ${seasonRail(x, seasons)}<div class="episodes">${episodes
    .map((v) => {
      const files = x.versions.filter((f) =>
        f.episodes.some(([s, e]) => s === v.season && e === v.episode),
@@ -99,18 +99,19 @@ function episodeView(x) {
      return `<div class="episode"><button class="epRow" aria-expanded="${expanded}" data-do="episode" data-id="${v.episode}">
     <div class="still">${icon("film", 26)}${img(v.thumbnail || x.meta.background, "cover")}</div>
     <div class="blurb"><small>${season ? "S" + pad(season) + "  E" + pad(v.episode) : "Special " + pad(v.episode)}${v.runtime ? " / " + esc(v.runtime) : ""}</small>
-    <h3>${esc(v.title)}</h3>${v.overview ? "<p>" + esc(v.overview) + "</p>" : ""}</div><small>${count(files.length, "stream")}</small>${icon("chevron")}</button>
+    <h3>${esc(v.title)}</h3>${v.released ? `<small>${esc(v.released.slice(0, 10))}</small>` : ""}${v.overview ? "<p>" + esc(v.overview) + "</p>" : ""}</div><small>${count(files.length, "stream")}</small>${icon("chevron")}</button>
     ${expanded ? fileList(files, false) : ""}
    </div>`;
    })
    .join("")}</div>`;
 }
 function titleView(movie) {
-  return `<div class="actionbar">${btn("back", fromHealth ? "Health" : filter ? "Results" : listing ? "Back to titles" : "Library", "back", "quiet")}
+  return `<div class="actionbar">${btn("back", homeReturn ? "Home" : fromHealth ? "Health" : filter ? "Results" : listing ? "Back to titles" : "Library", "back", "quiet")}
  <div class="flex">${btn("note:" + movie.id, "Edit details", "settings", "quiet")} ${state.config.online ? `<button class="quiet" data-do="match" data-id="${movie.id}">${icon(movie.ids?.length ? "check" : "search", 15)}${movie.ids?.length ? "Match Studio" : "Match title"}</button>` : ""}</div></div>
  ${banner(movie)}
  ${movie.meta.group ? '<section class="shelf"><h2>' + esc(movie.meta.group) + "</h2>" + cards(state.movies.filter((m) => m.meta.group === movie.meta.group)) + "</section>" : ""}
- ${movie.meta.type === "series" ? episodeView(movie) : fileList(movie.versions, true)}`;
+ ${movie.meta.type === "series" ? episodeView(movie) : fileList(movie.versions, true)}
+ ${creditList(movie)}${filmShelf("More like this", similar(state.movies, movie).slice(0, 12))}`;
 }
 function library() {
   const s = state,

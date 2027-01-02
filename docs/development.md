@@ -13,7 +13,7 @@ rustup component add rustfmt clippy
 ./scripts/build.ps1
 ```
 
-The [build script](../scripts/build.ps1) checks formatting, runs Clippy with warnings as errors, tests the optimized x64 build and verifies its Windows name and version. The default output is `target/x86_64-pc-windows-msvc/release/cineso.exe`. Setting `CARGO_TARGET_DIR` changes the output root.
+The [build script](../scripts/build.ps1) checks formatting, runs Clippy with warnings as errors, tests the optimized x64 build and verifies its Windows name, version and embedded desktop interface against the checkout. Use a separate Cargo target directory for instrumented builds. The default output is `target/x86_64-pc-windows-msvc/release/cineso.exe`. Setting `CARGO_TARGET_DIR` changes the output root.
 
 The desktop UI, SQLite and the C runtime ship in the executable. FFprobe is optional for [media inspection](guide.md#inspect-files-and-choose-a-stream).
 
@@ -34,7 +34,7 @@ Use a current Node.js LTS for the last command. It uses Node’s built-in test r
 - [UI tests](../tests/ui.test.cjs) check the bundle list, initial desktop message, smart rows, episode versions, escaping and restart controls.
 - [Windows CI](../.github/workflows/windows.yml) runs the UI tests and build script on pushes and pull requests.
 
-Four tests are opt-in. The catalog and series checks call live metadata services. The probe test requires FFprobe and the expected videos under `TEST_FOLDER`. The legacy playback test also needs the matching `TEST_CACHE` fixture. See [catalog](../src/library/catalog.rs), [series](../tests/integration/series.rs), [media](../tests/integration/media.rs) and [playback](../tests/integration/playback.rs) before running them individually with `-- --ignored`.
+Seven tests are opt-in. The Windows test `desktop::tools::tests::synthetic_tool_check` uses a local FFmpeg and FFprobe pair. The reel and offline artwork checks are described below. The catalog and series checks call live metadata services. The probe test requires FFprobe and the expected videos under `TEST_FOLDER`. The legacy playback test also needs the matching `TEST_CACHE` fixture. See [catalog](../src/library/catalog.rs), [series](../tests/integration/series.rs), [media](../tests/integration/media.rs) and [playback](../tests/integration/playback.rs) before running them individually with `-- --ignored`.
 
 ## Change a screen
 

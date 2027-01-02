@@ -21,6 +21,9 @@ flowchart LR
 | Change | Start here |
 | --- | --- |
 | Window, tray or event dispatch | [desktop](../src/desktop/mod.rs), [window](../src/desktop/window.rs), [tray](../src/desktop/tray.rs) |
+| Window placement, preferences, notifications and controller | [Shell](../src/desktop/shell.rs), [XInput](../src/desktop/controller.rs), [navigation](../ui/scripts/controls.js) |
+| Desktop browsing | [Home](../ui/scripts/home.js), [title views](../ui/scripts/details.js), [cinema styles](../ui/styles/cinema.css) |
+| First run, QR codes, file checks and local playback | [Guide](../ui/scripts/setup.js), [desktop tasks](../src/desktop/cinema.rs), [media tools](../src/desktop/tools.rs) |
 | User actions and screen state | [Desktop commands](../src/desktop/ipc.rs), [app state](../src/desktop/app.rs), [UI scripts](../ui/scripts) |
 | Collection editing and transfer | [Editor](../ui/scripts/composer.js), [desktop requests](../src/desktop/collections.rs), [validation and exchange format](../src/config/collections.rs) |
 | Row membership and stream priority | [Shared matcher](../src/library/collections.rs), [collection controls](../ui/scripts/collections.js), [integration tests](../tests/integration/collections.rs) |
@@ -63,8 +66,12 @@ The server reads the client IP from the accepted socket. An authorized request u
 
 While sharing, the desktop samples the counters once a second. The tracker groups transfers by address and video ID and retains inactive sessions for 90 seconds. It sends a small activity message to the window independently of the full library snapshot. SQLite history and Windows power requests run on the desktop side. No activity or history API is exposed on the network.
 
+The tracker also records recent device requests and distinguishes a stream lookup from a video transfer. It samples per-address throughput over the last minute. The desktop can check a file with a short read and an HTTP range HEAD request without starting a session.
+
 ## Desktop lifecycle
 
 [build.rs](../build.rs) assembles the [UI manifest](../ui/bundle.txt) into a single HTML document for WebView2. [events.js](../ui/scripts/events.js) sends commands to Rust. [app.js](../ui/scripts/app.js) receives snapshots and renders the active page. Keep the private link key out of snapshots.
+
+The SQLite desktop table stores window placement and interface preferences independently of server settings. A QR request resolves the enabled source in Rust and returns a grid to the requesting window. The raw link stays out of ordinary UI snapshots. Media installation and external playback require explicit desktop actions.
 
 Closing the window drops the WebView. The tray and server continue running. The updater can download and verify a release during playback. Installation waits for a full launch, an explicit restart with sharing off or the [idle timer](../src/desktop/idle.rs) with sharing off. Keep that guard in the Rust event loop even when changing the UI.

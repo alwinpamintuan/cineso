@@ -41,7 +41,9 @@ function traffic(live) {
   const samples = live.rates.slice(-60),
     top = Math.max(1, ...samples);
   const points = samples.map((r, i) =>
-    [(((60 - samples.length + i) / 59) * 600).toFixed(1), (60 - (54 * r) / top).toFixed(1)].join(","),
+    [(((60 - samples.length + i) / 59) * 600).toFixed(1), (60 - (54 * r) / top).toFixed(1)].join(
+      ",",
+    ),
   );
   const transfers = live.sessions.reduce((n, s) => n + s.transfers, 0);
   return `<div class="trafficTop"><div><h2>Network output</h2><span>${fmt(live.total)} since sharing started</span></div>
@@ -100,7 +102,7 @@ function nowPlaying(live) {
         : btn("organize", "Choose folders", "folder", "primary"),
     );
   const sessions = live.sessions;
-  return `<div id="traffic">${traffic(live)}</div>${
+  return `<div id="traffic">${traffic(live)}</div><div id="peerPanel">${livePeers(live, true)}</div>${
     sessions.length
       ? `<div class="heading nowHeading"><h2>Now playing</h2><small>${count(sessions.length, "stream")}${state.awake ? "  /  Keeping PC awake" : ""}</small></div>
      <div class="streamList">${sessions.map(sessionRow).join("")}</div>`
@@ -130,7 +132,7 @@ function deviceRows(live) {
       "Open your Cineso add-on in Nuvio to see devices here.",
       btn("connect", "Connection guide", "connect"),
     );
-  return `<div class="deviceList">${peers
+  return `<div id="peerPanel">${livePeers(live)}</div><div class="deviceList">${peers
     .map((ip) => {
       const n = live.sessions.filter((s) => s.ip === ip).length;
       return `<div class="deviceRow">${icon("screen", 23)}<div><h3>${esc(friendlyName(ip))}</h3>
@@ -188,6 +190,7 @@ function updateActivity(msg) {
     return;
   }
   markActivity();
+  updatePeers();
   if (page !== "activity") return;
   const live = currentLive();
   const keys = (x) => JSON.stringify(x.sessions.map((s) => [s.ip, s.video_id, s.file, s.started]));
@@ -205,8 +208,15 @@ function updateActivity(msg) {
     else
       for (const b of document.querySelectorAll(".deviceRow button")) {
         const text = b.previousElementSibling;
-        if (!text.classList.contains("online")) text.textContent = lastSeen(live.devices[b.dataset.ip]);
+        if (!text.classList.contains("online"))
+          text.textContent = lastSeen(live.devices[b.dataset.ip]);
       }
+    return;
+  }
+  if (
+    JSON.stringify(Object.keys(prev.peers || {})) !== JSON.stringify(Object.keys(live.peers || {}))
+  ) {
+    render();
     return;
   }
   if ($("#traffic")) $("#traffic").innerHTML = traffic(live);

@@ -9,12 +9,14 @@ let state,
   waiting = false,
   applied = false;
 const pages = {
+  home: "Home",
   library: "Library",
   memories: "Memories",
   activity: "Activity",
   organize: "Organize",
   health: "Health",
   connect: "Connect",
+  stats: "Statistics",
   settings: "Settings",
 };
 const dirty = () => JSON.stringify(draft) !== JSON.stringify(state.config);
@@ -35,6 +37,13 @@ function go(p) {
       draft = structuredClone(state.config);
       go(p);
     });
+  homeReturn = false;
+  if (p !== "library") {
+    selected = "";
+    listing = "";
+    searchOpen = false;
+    filter = "";
+  }
   if (p === "library") {
     listing = "";
     searchOpen = false;

@@ -25,6 +25,7 @@ impl App {
                 if m.kind() == "series" {
                     row["meta"] = m.detail();
                     row["gaps"] = json!(health::gaps(m));
+                    row["schedule"]=json!(m.episode_info.iter().map(|ep|json!({"season":ep["season"],"episode":ep["episode"],"released":ep["released"],"title":ep["title"],"seasonPoster":ep["seasonPoster"]})).collect::<Vec<_>>());
                 }
                 for (v, obj) in m
                     .versions
@@ -57,6 +58,7 @@ impl App {
                 row
             }).collect::<Vec<_>>(),
             "rendering":self.reel.as_ref().map(|pair|&pair.0),
+            "desktop": self.shell.prefs, "toolsBusy":self.tools_busy,
             "config":self.s.public(),"ips":self.ips,"progress":self.progress,"movies":movies,
             "candidates":health::candidates(&data),"comparison":self.comparison.as_ref().map(|c|&c.0),
             "results":self.results,"sharing":self.server.is_some(),"error":self.error,

@@ -1,10 +1,14 @@
 //! Owns the Windows event loop and coordinates the tray, WebView and workers.
 mod activity;
 mod app;
+mod cinema;
 mod collections;
+mod controller;
 mod idle;
 mod ipc;
+mod shell;
 mod studio;
+mod tools;
 mod tray;
 mod window;
 
@@ -18,6 +22,7 @@ use ipc::send;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::{Arc, atomic::AtomicBool};
+use tao::platform::windows::WindowBuilderExtWindows;
 use tao::{
     dpi::LogicalSize,
     event::{Event, WindowEvent},
@@ -28,6 +33,8 @@ use window::{single_instance, webview};
 
 enum Msg {
     Tick,
+    Controller(&'static str),
+    Cinema(u64, bool, Value),
     AutoCheck,
     Update(updates::Status),
     Action(String),
@@ -48,6 +55,8 @@ fn post(proxy: &Proxy, event: Msg) {
 }
 
 struct App {
+    shell: shell::Shell,
+    tools_busy: bool,
     dashboard: activity::Dashboard,
     update: updates::Status,
     reel: Option<(String, Arc<AtomicBool>)>,
@@ -85,6 +94,8 @@ fn run() -> Result<()> {
         return Ok(());
     };
     let mut app = App {
+        shell: shell::Shell::load(&db)?,
+        tools_busy: false,
         update,
         comparison: None,
         reel: None,
@@ -106,12 +117,15 @@ fn run() -> Result<()> {
     let rgba = include_bytes!("../../resources/icon.rgba").to_vec();
     let window = WindowBuilder::new()
         .with_title("Cineso")
+        .with_decorations(false)
+        .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
         .with_inner_size(LogicalSize::new(1080., 712.))
         .with_min_inner_size(LogicalSize::new(750., 530.))
         .with_visible(!hidden)
         .with_window_icon(Some(Icon::from_rgba(rgba.clone(), 64, 64)?))
         .build(&events)?;
+    app.shell.prevent_offscreen(&window);
     let mut view = if hidden {
         None
     } else {
@@ -143,6 +157,7 @@ fn run() -> Result<()> {
             }
         }
     });
+    let mut controller = None;
     events.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
         match event {
@@ -150,12 +165,25 @@ fn run() -> Result<()> {
                 event: WindowEvent::CloseRequested,
                 ..
             } => {
+                controller = None;
+                app.shell.remember(&window, &app.db);
+                window.set_fullscreen(None);
                 window.set_visible(false);
                 view = None;
                 return;
             }
+            Event::UserEvent(Msg::Controller(key)) => {
+                if controller.is_some() && window.fullscreen().is_some() {
+                    send(&view, "controller", json!(key));
+                }
+                return;
+            }
             Event::UserEvent(Msg::Tick) => {
+                if view.is_some() {
+                    app.shell.remember(&window, &app.db);
+                }
                 app.pulse(&view);
+                app.shell.watch_activity(&app.dashboard.live);
                 tray.sync(
                     app.server.is_some(),
                     app.progress.valid,
@@ -189,6 +217,9 @@ fn run() -> Result<()> {
                 window.set_visible(true);
                 window.set_minimized(false);
                 window.set_focus();
+                if let Some(dest) = &app.shell.pending {
+                    send(&view, "navigate", json!(dest));
+                }
             }
             Event::UserEvent(Msg::Compared(n, key, result)) if n == app.serial => {
                 app.comparison = None;
@@ -245,6 +276,20 @@ fn run() -> Result<()> {
                 send(&view, "folder", json!(path));
                 return;
             }
+            Event::UserEvent(Msg::Cinema(n, is_tool, answer)) => {
+                if is_tool {
+                    app.tools_busy = false;
+                    if matches!(answer["op"].as_str(), Some("repair" | "install"))
+                        && let Some(m) = &app.monitor
+                    {
+                        let _ = m.refresh.try_send(());
+                    }
+                }
+                if is_tool || n == app.serial {
+                    send(&view, "cinema", answer);
+                }
+                return;
+            }
             Event::UserEvent(Msg::Collection(n, response)) if n == app.serial => {
                 send(&view, "collection", response);
                 return;
@@ -260,6 +305,64 @@ fn run() -> Result<()> {
                 {
                     app.collection_request(&msg);
                     return;
+                }
+                let action = msg["action"].as_str().unwrap_or_default();
+                if let Some(dest) = action.strip_prefix("goto-") {
+                    app.shell.pending = Some(dest.to_owned());
+                    post(&app.proxy, Msg::Show);
+                    return;
+                }
+                match action {
+                    "navigated" => {
+                        app.shell.pending = None;
+                        return;
+                    }
+                    "window" => {
+                        let op = msg["value"].as_str().unwrap_or_default();
+                        if op == "cinema" {
+                            controller = Some(controller::listen(&window, app.proxy.clone()));
+                        } else if matches!(op, "close" | "normal") {
+                            controller = None;
+                        }
+                        if op == "close" {
+                            app.shell.remember(&window, &app.db);
+                            window.set_fullscreen(None);
+                            window.set_visible(false);
+                            view = None;
+                        } else {
+                            shell::controls(&window, op);
+                        }
+                        return;
+                    }
+                    "desktop" => {
+                        if let Err(e) = app.shell.save(&app.db, &msg["value"]) {
+                            send(&view, "toast", json!(e.to_string()));
+                        }
+                        return;
+                    }
+                    "cinemaTask" => {
+                        if let Err(e) = app.cinema(&msg) {
+                            send(
+                                &view,
+                                "cinema",
+                                json!({"op":msg["value"]["op"],"request":msg["value"]["request"],"data":{"error":e.to_string()}}),
+                            );
+                        }
+                        return;
+                    }
+                    "ready" => {
+                        send(&view, "state", app.snapshot());
+                        if let Some(dest) = &app.shell.pending {
+                            send(&view, "navigate", json!(dest));
+                        }
+                        return;
+                    }
+                    "restartUpdate" | "quit" if app.tools_busy => {
+                        post(&app.proxy, Msg::Show);
+                        app.error = "Wait for media tools to finish.".into();
+                        return;
+                    }
+                    _ => {}
                 }
                 if msg["action"] == "restartUpdate" {
                     if app.reel.is_some()
@@ -303,6 +406,9 @@ fn run() -> Result<()> {
                 }
             }
             Event::UserEvent(Msg::Progress(n, pr)) if n == app.serial => {
+                if !pr.busy && pr.valid {
+                    app.shell.watch_library(&app.data.read().unwrap());
+                }
                 app.progress = pr;
                 if app.auto
                     && app.progress.valid

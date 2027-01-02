@@ -68,7 +68,7 @@ fn collect(a: &mut Archive, dir: &Path) -> Result<()> {
         }
     }
     for note in a.entries.values() {
-        for key in [&note.cover, &note.background] {
+        for key in [&note.cover, &note.background, &note.logo] {
             if let Some(id) = key.strip_prefix("art:")
                 && !a.images.contains_key(id)
             {
@@ -81,7 +81,7 @@ fn collect(a: &mut Archive, dir: &Path) -> Result<()> {
 }
 fn images(a: &mut Archive, dir: &Path) -> Result<()> {
     for note in a.entries.values_mut() {
-        for key in [&mut note.cover, &mut note.background] {
+        for key in [&mut note.cover, &mut note.background, &mut note.logo] {
             if let Some(id) = key.strip_prefix("art:") {
                 let data = a.images.get(id).context("Missing custom artwork.")?;
                 *key = artwork::custom(dir, &STANDARD.decode(data)?)?;

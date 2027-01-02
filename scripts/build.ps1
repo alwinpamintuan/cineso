@@ -26,6 +26,23 @@ try {
         $info.ProductVersion -ne $version -or $info.FileVersion -ne $version) {
         throw 'Windows name or version does not match the Cineso package'
     }
+    # A shared Cargo target can retain another checkout's generated WebView.
+    # Check the bytes in the actual Windows executable before signing or publishing.
+    $styles = [Text.StringBuilder]::new()
+    $scripts = [Text.StringBuilder]::new()
+    foreach ($line in Get-Content -LiteralPath ui/bundle.txt -Encoding utf8) {
+        $name = $line.Trim()
+        if (!$name) { continue }
+        $bundle = if ($name.EndsWith('.css')) { $styles } else { $scripts }
+        $text = Get-Content -LiteralPath (Join-Path ui $name) -Encoding utf8 -Raw
+        [void]$bundle.Append($text).Append([char]10)
+    }
+    $html = Get-Content -LiteralPath ui/index.html -Encoding utf8 -Raw
+    $icon = Get-Content -LiteralPath ui/assets/logo.svg -Encoding utf8 -Raw
+    $expected = $html.Replace('/*STYLE*/', $styles.ToString()).Replace('<!--MARK-->', $icon).Replace('/*APP*/', $scripts.ToString())
+    if (![Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($exe.FullName)).Contains($expected)) {
+        throw 'The executable contains an unexpected desktop UI. Rebuild with a fresh CARGO_TARGET_DIR.'
+    }
     $exe
 } finally {
     $env:CARGO_ENCODED_RUSTFLAGS = $prior

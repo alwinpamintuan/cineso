@@ -12,6 +12,7 @@ function pending() {
     b.disabled = !dirty() || waiting;
 }
 
+let previousArt;
 function render() {
   const opened = [...document.querySelectorAll("details[open]")].map((x) => x.id);
   const s = state,
@@ -23,12 +24,7 @@ function render() {
     key = focus.dataset.key,
     scrolls = [...document.querySelectorAll(".strip")].map((x) => x.scrollLeft);
   document.body.dataset.page = page;
-  $("nav").innerHTML = Object.entries(pages)
-    .filter(([k]) => k !== "memories" || personalPaths(c).length)
-    .map(
-      ([k, t]) => `<button data-do="${k}" ${page === k ? 'aria-current="page"' : ""}>${t}</button>`,
-    )
-    .join("");
+  desktopChrome();
   markActivity();
   $("#server").className = s.sharing ? "on" : "";
   $("#server").innerHTML =
@@ -45,47 +41,60 @@ function render() {
       (s.error ? ib("dismiss", "close", "Dismiss") : "")
     : "";
   $("header").innerHTML =
-    page === "library"
-      ? ""
-      : page === "memories"
-        ? head(
-            "Memories",
-            "Personal films and family videos",
-            btn("organize", "Manage folders", "folder"),
-          )
-        : page === "activity"
-          ? head("Activity", "Streams from this PC", activityTabs())
-          : page === "settings"
-            ? head("Settings", "Matching, connection and Windows preferences.")
-            : page === "organize"
-              ? head("Organize", "Choose your folders and arrange the rows on your home screen.")
-              : page === "health"
-                ? head(
-                    "Library health",
-                    count(s.movies.length, "title") + " in your library",
-                    btn(
-                      "refresh",
-                      s.progress.busy ? "Scanning…" : "Rescan",
-                      "refresh",
-                      "",
-                      s.progress.busy,
-                    ),
-                  )
-                : head("Connect", "Play your local files in Nuvio.");
-  $("#content").innerHTML =
-    page === "library"
-      ? library()
-      : page === "memories"
-        ? memories()
-        : page === "activity"
-          ? activityPage()
-          : page === "organize"
-            ? organize()
+    page === "stats"
+      ? head("Library statistics", "Files, runtime and formats")
+      : ["home", "setup", "library"].includes(page)
+        ? ""
+        : page === "memories"
+          ? head(
+              "Memories",
+              "Personal films and family videos",
+              btn("organize", "Manage folders", "folder"),
+            )
+          : page === "activity"
+            ? head("Activity", "Streams from this PC", activityTabs())
             : page === "settings"
-              ? settings()
-              : page === "health"
-                ? healthPage()
-                : connect();
+              ? head("Settings", "Matching, connection and Windows preferences.")
+              : page === "organize"
+                ? head("Organize", "Choose your folders and arrange the rows on your home screen.")
+                : page === "health"
+                  ? head(
+                      "Library health",
+                      count(s.movies.length, "title") + " in your library",
+                      btn(
+                        "refresh",
+                        s.progress.busy ? "Scanning…" : "Rescan",
+                        "refresh",
+                        "",
+                        s.progress.busy,
+                      ),
+                    )
+                  : head("Connect", "Play your local files in Nuvio.");
+  $("#content").innerHTML =
+    page === "home"
+      ? homePage()
+      : page === "setup"
+        ? setup()
+        : page === "stats"
+          ? stats()
+          : page === "library"
+            ? library()
+            : page === "memories"
+              ? memories()
+              : page === "activity"
+                ? activityPage()
+                : page === "organize"
+                  ? organize()
+                  : page === "settings"
+                    ? settings()
+                    : page === "health"
+                      ? healthPage()
+                      : connect();
+  const big = $(".bigscreen"),
+    artKey = big?.querySelector(".wall")?.src;
+  if (big && artKey !== previousArt) big.classList.add("enterArt");
+  previousArt = artKey;
+  contactUpdate();
   for (const id of opened) {
     const el = document.getElementById(id);
     if (el) el.open = true;
@@ -107,6 +116,13 @@ function render() {
 }
 
 window.receive = (type, msg) => {
+  if (type === "controller") return controllerKey(msg);
+  if (type === "cinema") return receiveTask(msg);
+  if (type === "navigate" && state && Object.hasOwn(pages, msg)) {
+    post("navigated");
+    go(msg);
+    return;
+  }
   if (type === "collection") return replySet(msg);
   if (type === "studio") return studioReply(msg);
   if (type === "restored") {
@@ -118,7 +134,7 @@ window.receive = (type, msg) => {
   if (type === "activity") return updateActivity(msg);
   if (type === "toast") return toast(msg);
   if (type === "folder") {
-    if (page === "organize" && !state.sharing) {
+    if (["organize", "setup"].includes(page) && !state.sharing) {
       addFolder(msg);
     }
     return;
@@ -130,14 +146,17 @@ window.receive = (type, msg) => {
   }
   if (type !== "state") return;
   if (!state) {
-    page = msg.config.folder ? "library" : "organize";
+    prefs = msg.desktop || {};
+    page = msg.config.folder ? "home" : prefs.guided ? "organize" : "setup";
     draft = structuredClone(msg.config);
   }
   if (applied) {
     draftResults.clear();
     draft = structuredClone(msg.config);
     toast(page === "organize" ? "Library saved" : "Settings saved");
-    if (!state.config.folder && draft.folder) page = "library";
+    if (page === "setup" && advanceOnSave) setupStep++;
+    else if (page !== "setup" && !state.config.folder && draft.folder) page = "home";
+    advanceOnSave = false;
     applied = false;
   }
   if (msg.error) {
@@ -152,6 +171,7 @@ window.receive = (type, msg) => {
     page = "memories";
   if (page === "memories" && !personalPaths(msg.config).length) page = "library";
   if (msg.error && $("#studio").open) messageStudio(msg.error);
+  if (!msg.sharing && waitingQR) hidePanel();
   state = msg;
   render();
 };

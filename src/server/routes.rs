@@ -64,7 +64,7 @@ pub(super) async fn request(
         return StatusCode::NOT_FOUND.into_response();
     };
     let base = format!("http://{}:{}/{key}", ctx.cfg.ip, ctx.cfg.port);
-    ctx.activity.lock().unwrap().seen(peer.ip());
+
     // Resolve scope once, before any listing, art or metadata lookup.
     let scoped_rows = || {
         let mut rows = if source.is_some() {
@@ -89,6 +89,11 @@ pub(super) async fn request(
         );
         rows
     };
+    let method_is_get = method == Method::GET;
+    let local_check = (peer.ip().is_loopback() || peer.ip().to_string() == ctx.cfg.ip)
+        && headers
+            .get(USER_AGENT)
+            .is_some_and(|v| v == "Cineso-Diagnostics");
     let response = if path == "manifest.json" {
         let rows = scoped_rows();
         let mut data = match source {
@@ -134,6 +139,28 @@ pub(super) async fn request(
     } else {
         StatusCode::NOT_FOUND.into_response()
     };
+    if response.status().is_success() && !local_check {
+        let stage = if path.starts_with("stream/") {
+            "Checking streams"
+        } else if path.starts_with("catalog/") || path.starts_with("meta/") {
+            "Browsing"
+        } else if path == "manifest.json" {
+            "Connected"
+        } else if path.starts_with("play/") {
+            "Idle"
+        } else {
+            ""
+        };
+        let manifest = (path == "manifest.json"
+            && method_is_get
+            && !peer.ip().is_loopback()
+            && peer.ip().to_string() != ctx.cfg.ip)
+            .then_some(folder.unwrap_or("main"));
+        ctx.activity
+            .lock()
+            .unwrap()
+            .seen(peer.ip(), stage, manifest);
+    }
     cors(response)
 }
 

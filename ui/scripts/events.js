@@ -2,7 +2,13 @@
 document.addEventListener(
   "error",
   (e) => {
-    if (e.target.tagName === "IMG") e.target.remove();
+    const img = e.target;
+    if (img.tagName !== "IMG") return;
+    if (img.hasAttribute("crossorigin")) {
+      const src = img.src;
+      img.removeAttribute("crossorigin");
+      img.src = src;
+    } else img.remove();
   },
   true,
 );
@@ -36,10 +42,38 @@ document.addEventListener("input", (e) => {
     pending();
   }
 });
+function saveDraft() {
+  const untyped = Object.values(draft.sources || {}).some((s) => !s.kind);
+  if (untyped) return toast("Choose a library type for every folder");
+  if (!Number.isInteger(draft.port) || draft.port < 1024 || draft.port > 65535)
+    return toast("Choose a port from 1024 to 65535");
+  const commit = () => {
+    waiting = true;
+    pending();
+    post("save", draft);
+  };
+  if (["organize", "setup"].includes(page) && !draft.folder) return toast("Choose a folder first");
+  if (!draft.rows.some((r) => r.enabled && !personalRow(r)))
+    return toast("Keep at least one main row visible");
+  if (draft.rows.some((r) => !r.name.trim())) return toast("Give every row a name");
+  if (
+    (state.config.folder || personalPaths(draft).some((p) => draft.sources[p].share)) &&
+    folderChanged()
+  )
+    return ask(
+      "Change shared folders?",
+      "Movies, TV shows and anime use your main link and may use online matching. Anyone with a personal link can access its entire folder. Check the selected library types before saving.",
+      "Save folders",
+      commit,
+    );
+  return commit();
+}
+
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || b.disabled) return;
   const a = b.dataset.do;
+  if (!a || cinemaAction(a, b)) return;
   if (Object.hasOwn(pages, a)) return go(a);
   if (
     collectionAction(a, b) ||
@@ -70,6 +104,16 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (a === "pick") {
+    if (dirty() && page !== "library")
+      return ask("Discard changes?", "Your saved settings will stay in use.", "Discard", () => {
+        draft = structuredClone(state.config);
+        b.click();
+      });
+    if (page === "home") {
+      homeReturn = true;
+      homeOffset = $("main").scrollTop;
+    }
+    if (page !== "health") page = "library";
     fromHealth = page === "health";
     if (fromHealth) {
       page = "library";
@@ -90,6 +134,14 @@ document.addEventListener("click", (e) => {
     if (fromHealth) {
       page = "health";
       fromHealth = false;
+    }
+    if (homeReturn) {
+      homeReturn = false;
+      page = "home";
+      selected = "";
+      render();
+      $("main").scrollTop = homeOffset;
+      return;
     }
     const last = selected;
     selected = "";
@@ -128,30 +180,8 @@ document.addEventListener("click", (e) => {
       () => post("save", { ...state.config, rotate: true }),
     );
   if (a === "save") {
-    const untyped = Object.values(draft.sources || {}).some((s) => !s.kind);
-    if (untyped) return toast("Choose a library type for every folder");
-    if (!Number.isInteger(draft.port) || draft.port < 1024 || draft.port > 65535)
-      return toast("Choose a port from 1024 to 65535");
-    const commit = () => {
-      waiting = true;
-      pending();
-      post("save", draft);
-    };
-    if (page === "organize" && !draft.folder) return toast("Choose a folder first");
-    if (!draft.rows.some((r) => r.enabled && !personalRow(r)))
-      return toast("Keep at least one main row visible");
-    if (draft.rows.some((r) => !r.name.trim())) return toast("Give every row a name");
-    if (
-      (state.config.folder || personalPaths(draft).some((p) => draft.sources[p].share)) &&
-      folderChanged()
-    )
-      return ask(
-        "Change shared folders?",
-        "Movies, TV shows and anime use your main link and may use online matching. Anyone with a personal link can access its entire folder. Check the selected library types before saving.",
-        "Save folders",
-        commit,
-      );
-    return commit();
+    advanceOnSave = false;
+    return saveDraft();
   }
   if (a === "toggle" && state.sharing && currentLive().sessions.length)
     return ask("Stop sharing?", "This will disconnect every active stream.", "Stop sharing", () =>
@@ -163,7 +193,7 @@ document.addEventListener("click", (e) => {
   post(a);
 });
 document.addEventListener("keydown", (e) => {
-  if ($("#collectionDialog").open) return;
+  if ($("#collectionDialog").open || $("#sheet").open) return;
   if ($("#studio").open) {
     if (e.key === "Enter" && e.target.id === "matchQuery") {
       e.preventDefault();

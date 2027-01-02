@@ -18,15 +18,21 @@ pub(super) struct Tray {
 
 impl Tray {
     pub(super) fn new(proxy: &Proxy, rgba: Vec<u8>) -> Result<Self> {
-        let open = MenuItem::with_id("show", "Open Cineso", true, None);
+        let open = MenuItem::with_id("goto-home", "Home", true, None);
+        let live = MenuItem::with_id("goto-activity", "Live activity", true, None);
+        let connect = MenuItem::with_id("goto-connect", "Connect a device", true, None);
         let activity = MenuItem::with_id("status", "No active streams", false, None);
         let toggle = MenuItem::with_id("toggle", "Start sharing", true, None);
         let copy = MenuItem::with_id("copy", "Copy add-on link", false, None);
         let refresh = MenuItem::with_id("refresh", "Rescan library", true, None);
         let quit = MenuItem::with_id("quit", "Quit Cineso", true, None);
         let menu = Menu::with_items(&[
-            &open,
             &activity,
+            &PredefinedMenuItem::separator(),
+            &open,
+            &live,
+            &connect,
+            &PredefinedMenuItem::separator(),
             &toggle,
             &copy,
             &refresh,

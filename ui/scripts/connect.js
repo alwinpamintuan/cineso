@@ -18,9 +18,11 @@ function connect() {
     ":" +
     c.port +
     "</h2></div>" +
+    btn("qr", "QR code", "qr", "", !state.sharing) +
     btn("copy", "Copy add-on link", "copy", "primary", !state.sharing) +
     "</div>" +
     personalLinks() +
+    diagnostics() +
     (local
       ? '<div class="notice">' +
         icon("alert") +

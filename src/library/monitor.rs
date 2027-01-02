@@ -64,8 +64,8 @@ impl Monitor {
             let paths = s.folders().cloned().collect::<Vec<_>>();
             let dirty = Arc::new(std::sync::Mutex::new(Vec::<PathBuf>::new()));
             let mut full = Instant::now();
-            progress.ffmpeg = tool_path("ffmpeg.exe").is_some();
             while !stop.load(Ordering::Acquire) {
+                progress.ffmpeg = tool_path("ffmpeg.exe").is_some();
                 for folder in s.folders() {
                     if watches.contains_key(folder) {
                         continue;

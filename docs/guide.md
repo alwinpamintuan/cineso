@@ -8,6 +8,8 @@ Download **Cineso.exe** from [GitHub Releases](https://github.com/alwinpamintuan
 
 ### First connection
 
+On a new profile the setup guide walks you through **Welcome**, **Folders**, **Media**, **Connect** and **Play**. Check the scan count as you go. You can skip the guide or reopen it from **Settings → Desktop → Setup guide**. Existing libraries open directly.
+
 1. Add a local folder or Windows share in **Organize**, choose a library type and save. For family videos, follow [Personal libraries](#personal-libraries). Wait for the first scan.
 2. In **Settings**, select the PC’s private IPv4 address. Enable **Match movies and shows** for Nuvio search.
 3. Choose **Start sharing** and copy the add-on link in **Connect**. In Nuvio’s add-on manager, install an add-on by URL and paste the link.
@@ -33,7 +35,51 @@ When upgrading from 0.4.x, use **Check now** and wait for the download. Once eve
 
 The installer retains **Cineso.previous.exe** beside the app. It restores the previous version if Windows refuses to launch the new one. If an update starts but misbehaves, quit Cineso, open the backup and disable automatic updates before restoring the build you prefer. Reserve the backup filename for Cineso.
 
+## The Cinema Experience
+
+### Find something to watch
+
+**Home → Customize Home** lets you move or hide each section. These choices affect the desktop. Use [Personal Collections](#personal-collections) to change rows in Nuvio. **On this day** can show dated personal memories on this PC. It starts hidden and enabling it leaves folder sharing unchanged.
+
+**Recently streamed** uses active sessions and saved local history. **Tonight’s pick** favors titles related to a recent stream by genre, cast or franchise. When there is no match, it chooses a daily title from your library. **Surprise me** chooses a random movie and can narrow the choice by genre or runtime. **Library statistics** counts storage and measured runtime across files, including multiple versions of one title. Missing duration data contributes no running time.
+
+| Control | Action |
+| --- | --- |
+| Ctrl+K | Find a main-library title, page or action |
+| F11 | Enter or leave fullscreen Cinema Mode |
+| Arrow keys and Enter | Move focus and open an item in Cinema Mode |
+| Escape | Close a dialog, go back or leave Cinema Mode |
+| XInput controller | Use the D-pad or left stick, A to select and B to go back while Cinema Mode has focus |
+
+In **Settings → Desktop**, choose Midnight, Graphite, OLED black or Artwork. Turn on **Reduce motion** to limit animation. Desktop choices save immediately. Cineso remembers the window size and position. The tray menu opens Home, live activity and device setup while the server keeps running. Optional Windows notifications announce session starts, session ends and new main-library videos. Both switches start off. Notifications omit titles.
+
+### Compare and play a version
+
+Select a cast member to see other titles in your library. Open **Artwork Studio** to preview images, then **Edit artwork** to choose local posters, backdrops or logos. You can restore automatic images. **Trailer** opens a catalog-provided YouTube link in the browser. Cast portraits, trailers, season posters, stills and upcoming air dates depend on the matched catalog entry.
+
+Open a show and choose a season to see episodes and gaps. For a movie with multiple copies, choose **Compare versions**. Expand a version to inspect the filename and measured tracks.
+
+- **Play on PC** opens the selected file directly. Choose the Windows default player, VLC or mpv under **Settings → Desktop**. The player must be installed. Opening a file this way bypasses the streaming server and its history.
+- **Test stream** reads a small sample and, while sharing, checks whether the server accepts a byte range. It creates no playback session. Try playback on the TV to check decoding and sustained network speed.
+
+### Connect a device
+
+1. Start sharing. In **Connect**, choose **QR code** or **Copy add-on link**. Scan the QR code on a trusted device and copy the complete URL into Nuvio’s add-on manager. The code contains the private link. Keep it out of screenshots.
+2. For an enabled personal folder, use that folder’s own code or link. The main link covers movies and TV. See [Personal libraries](#personal-libraries) for the sharing scope.
+3. Choose **Run check** to refresh the network information and test the local server. If the saved address is stale, choose the address on the TV’s network in Settings, save it and replace the old add-on URL in Nuvio. Expand **TV can’t connect?** for network and firewall guidance. Cineso leaves firewall rules unchanged.
+4. Look for a recent add-on request. This confirms that a device reached the link. Select a Cineso stream and check **Activity → Live** to confirm video transfer.
+
+### Check media tools
+
+Open **Settings → Media tools → Check versions**. **Run test** creates a temporary sample, inspects it with FFprobe and extracts a thumbnail with FFmpeg. No personal clip is needed.
+
+**Install with WinGet** asks Windows Package Manager to install Gyan.FFmpeg for your account. **Repair** requests a forced reinstall of that package. Confirming accepts the source and package agreements. WinGet checks the package hash. If you prefer to supply both tools yourself, place them beside Cineso.exe. These copies take priority, so check their paths if a repair has no effect. Rescan after the tools are working. Direct streaming works without them.
+
 ## Activity and parallel streams
+
+**Checking streams** means Nuvio requested available copies. If the TV is playing a movie and you see only this status, open its stream list and select **Cineso**. Autoplay may have picked another provider. Cineso cannot see which outside source the TV chose.
+
+**Connected** indicates a recent request. **Browsing** covers catalogs and metadata. **Streaming** means video bytes moved recently. **Idle** can appear while the player uses its buffer. Each device has a recent throughput graph and peak rate.
 
 Open **Activity → Live** to see current sessions. Each one shows the title, poster when available, version, device address or custom name, elapsed activity, throughput and transferred bytes. Expand a row for the filename, measured media information when available, peak rate and open transfers. The graph shows combined video output over the last minute. The byte total resets each time sharing starts.
 

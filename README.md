@@ -16,15 +16,15 @@
 
 Cineso reads local folders and Windows network shares. It serves the original files over your home network and keeps sharing from the system tray when you close the window.
 
-**New in 0.7.0** / [Personal Collections](docs/guide.md#personal-collections)
+**New in 0.8.0** / [The Cinema Experience](docs/guide.md#the-cinema-experience)
 
-Open **Organize → New collection**. Try **Under 90 minutes**, **4K HDR with Atmos** or **Shows without gaps**. You can also pick titles yourself, arrange them in order and choose a cover. Drag rows into place and set a preferred stream in **Settings**.
+Press **F11** for fullscreen browsing or **Ctrl+K** to find a title or action. Customize Home, compare copies of a movie and explore upcoming episodes. **Activity → Live** now shows when a TV has requested stream options and when Cineso actually sends video.
 
 ## Start watching
 
-1. Save **Cineso.exe** in a writable folder on your PC. Open **Organize**, add your media folders, choose each library type and select **Save changes**. For an SMB share, first open a path like `\\NAS\Movies` in File Explorer.
+1. Save **Cineso.exe** in a writable folder on your PC. Follow the setup guide or open **Organize**, add your media folders, choose each library type and select **Save changes**. For an SMB share, first open a path like `\\NAS\Movies` in File Explorer.
 2. In **Settings**, choose the PC’s home network address. Turn on **Match movies and shows** to find local copies through Nuvio search.
-3. Select **Start sharing**, then **Connect → Copy add-on link**. Install the link by URL in Nuvio’s add-on manager.
+3. Select **Start sharing**, then **Connect → QR code** or **Copy add-on link**. Install the link by URL in Nuvio’s add-on manager.
 4. Search for a movie or open an episode. Pick a Cineso stream to play that version.
 
 **Keep the PC awake and the link private.** Anyone on your network with the link can play files in your shared folders. Use a trusted network and keep the port closed to the internet.

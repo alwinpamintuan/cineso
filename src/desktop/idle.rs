@@ -12,6 +12,7 @@ impl IdleInstall {
         let eligible = hidden
             && app.s.auto_update
             && app.s.idle_install
+            && !app.tools_busy
             && app.comparison.is_none()
             && app.reel.is_none()
             && app.error.is_empty()

@@ -24,6 +24,8 @@ The media scanner checks file headers locally and reuses cached results when siz
 
 Multiple devices can stream independently. Activity groups requests by device address and file, with a separate count of open transfers. Preserve Nuvio’s ownership of playback position. Keep device labels and optional session history local. Updates must never stop a sharing server to restart the app.
 
+The desktop can recommend titles using local history and library metadata. Keep personal anniversaries and Windows notifications opt-in. Show when a device requests stream choices even if no video follows. Treat video transfer as evidence of server activity. The selected external provider, playback position and TV decoder state are unknown.
+
 ## Stack
 
 Rust application with Windows notification area controls, an embedded desktop WebView2 interface, SQLite metadata storage and a private HTTP add-on. No external UI server or JavaScript runtime installation is required.

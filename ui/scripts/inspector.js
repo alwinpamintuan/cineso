@@ -52,6 +52,7 @@ function fileInfo(v) {
     "External",
     v.subtitles.map((s) => s.label),
   );
+  add("Filename", [v.name]);
   add("Folder", [v.source]);
   return `<dl class="inspector">${groups.join("")}</dl>`;
 }
@@ -65,21 +66,24 @@ function fileList(files, heading) {
       .map((v) => {
         const m = v.media,
           audio = m?.audio.find((a) => a.default) || m?.audio[0];
+        const label =
+          joinInfo([
+            v.edition,
+            m?.range,
+            audio && [audio.codec, audio.layout].filter(Boolean).join(" "),
+          ]) || v.name;
         const info = joinInfo([
           v.ext.toUpperCase(),
-          v.edition,
           m ? m.codec : v.quality ? "Resolution from filename" : "Unverified",
-          m?.range,
           m?.mbps && m.mbps.toFixed(1) + " Mbps",
-          audio && [audio.codec, audio.layout].join(" "),
-          v.subtitles.length && count(v.subtitles.length, "external subtitle"),
+          label !== v.name && v.name,
         ]);
-        return `<div class="fileBlock"><details id="media-${v.id}">
+        return `<section class="version"><div class="fileBlock"><details id="media-${v.id}">
     <summary class="line" title="Inspect media and tracks">
       <span class="quality ${v.rank >= 2160 ? "high" : ""}">${esc(v.quality || v.ext.toUpperCase())}</span>
-      <div class="spec"><h3 title="${esc(v.name)}">${esc(v.name)}</h3><small>${esc(info)}</small></div>
+      <div class="spec"><h3 title="${esc(v.name)}">${esc(label)}</h3><small>${esc(info)}</small></div>
       <span class="size">${fmt(v.size, 2)}</span>${icon("down", 16)}
-    </summary>${fileInfo(v)}</details>${ib("reveal:" + v.id, "reveal", "Show in File Explorer")}</div>`;
+    </summary>${fileInfo(v)}</details>${ib("reveal:" + v.id, "reveal", "Show in File Explorer")}</div>${fileTools(v)}</section>`;
       })
       .join("")}</div>`
   );

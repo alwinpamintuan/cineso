@@ -42,6 +42,7 @@ function editorBody(x, n) {
           : "<p>Install FFmpeg to choose a frame.</p>"
       }
       <div class="flex">${btn("coverFile", "Choose cover", "folder", "quiet")}${btn("backFile", "Backdrop", "folder", "quiet")}</div>
+      ${m.personal ? "" : btn("logoFile", "Choose title logo", "picture", "quiet")}
       ${btn("resetArt", "Use automatic artwork", "refresh", "quiet")}
     </section></div>`;
 }
@@ -161,12 +162,16 @@ function studioAction(a, b) {
       );
       break;
     case "resetArt":
-      editing.note.cover = editing.note.background = "";
+      editing.note.cover = editing.note.background = editing.note.logo = "";
       messageStudio("Save to restore automatic artwork.");
       break;
+    case "logoFile":
     case "coverFile":
     case "backFile":
-      post("cover", { id, field: a === "backFile" ? "background" : "cover" });
+      post("cover", {
+        id,
+        field: a === "logoFile" ? "logo" : a === "backFile" ? "background" : "cover",
+      });
       break;
     case "findMatch":
       if (!$("#matchQuery").value.trim()) {

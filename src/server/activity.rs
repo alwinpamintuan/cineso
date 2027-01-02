@@ -25,6 +25,8 @@ const DEVICE_WINDOW: Duration = Duration::from_secs(300);
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct Record {
     pub ip: IpAddr,
+    #[serde(default)]
+    pub title_id: String,
     pub title: String,
     pub quality: String,
     pub started: u64,
@@ -47,8 +49,18 @@ pub struct Stream {
     pub quiet: u64,
 }
 
+#[derive(Clone, Default, Serialize)]
+pub struct Peer {
+    pub stage: &'static str,
+    pub rates: VecDeque<f64>,
+    pub peak: f64,
+}
+
 #[derive(Default, Clone, Serialize)]
 pub struct Activity {
+    pub peers: BTreeMap<IpAddr, Peer>,
+    // A successful remote manifest fetch is evidence of contact, not proof of installation.
+    pub manifests: BTreeMap<String, u64>,
     pub sessions: Vec<Stream>,
     pub devices: BTreeMap<IpAddr, u64>,
     pub mbps: f64,
@@ -81,6 +93,7 @@ impl Session {
         let record = Record {
             ip,
             title,
+            title_id: movie.id.clone(),
             quality: v.quality.clone(),
             started: SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -113,6 +126,8 @@ impl Session {
 pub(super) struct Tracker {
     sessions: BTreeMap<(IpAddr, String), Session>,
     devices: BTreeMap<IpAddr, Instant>,
+    peers: BTreeMap<IpAddr, Peer>,
+    manifests: BTreeMap<String, Instant>,
     history: bool,
     last_sample: Instant,
     rates: VecDeque<f64>,
@@ -124,6 +139,8 @@ impl Default for Tracker {
         Self {
             sessions: Default::default(),
             devices: Default::default(),
+            peers: Default::default(),
+            manifests: Default::default(),
             history: true,
             last_sample: Instant::now(),
             rates: Default::default(),
@@ -143,15 +160,24 @@ impl Tracker {
         }
     }
 
-    pub(super) fn seen(&mut self, ip: IpAddr) {
+    pub(super) fn seen(&mut self, ip: IpAddr, stage: &'static str, manifest: Option<&str>) {
         // Peer addresses come from the socket, never forwarded headers.
         if self.devices.len() >= 128
             && !self.devices.contains_key(&ip)
             && let Some((&old, _)) = self.devices.iter().min_by_key(|(_, time)| **time)
         {
             self.devices.remove(&old);
+            self.peers.remove(&old);
         }
-        self.devices.insert(ip, Instant::now());
+        let now = Instant::now();
+        let p = self.peers.entry(ip).or_default();
+        if !stage.is_empty() || p.stage.is_empty() {
+            p.stage = if stage.is_empty() { "Connected" } else { stage };
+        }
+        if let Some(scope) = manifest {
+            self.manifests.insert(scope.to_owned(), now);
+        }
+        self.devices.insert(ip, now);
     }
 
     pub(super) fn track<R>(
@@ -215,7 +241,36 @@ impl Tracker {
         });
         self.devices
             .retain(|_, last| now.saturating_duration_since(*last) < DEVICE_WINDOW);
+        self.peers.retain(|ip, _| self.devices.contains_key(ip));
+        self.manifests
+            .retain(|_, time| now.saturating_duration_since(*time) < DEVICE_WINDOW);
+        for (key, t) in &self.manifests {
+            result
+                .manifests
+                .insert(key.clone(), now.saturating_duration_since(*t).as_secs());
+        }
         for (&ip, &last) in &self.devices {
+            let p = self.peers.entry(ip).or_default();
+            let rate: f64 = result
+                .sessions
+                .iter()
+                .filter(|s| s.record.ip == ip)
+                .map(|s| s.mbps)
+                .sum();
+            p.peak = p.peak.max(rate);
+            p.rates.push_back(rate);
+            if p.rates.len() > 60 {
+                p.rates.pop_front();
+            }
+            let mut info = p.clone();
+            info.stage = if p.rates.iter().rev().take(5).any(|rate| *rate > 0.) {
+                "Streaming"
+            } else if now.saturating_duration_since(last).as_secs() >= 45 || p.stage.is_empty() {
+                "Idle"
+            } else {
+                p.stage
+            };
+            result.peers.insert(ip, info);
             result
                 .devices
                 .insert(ip, now.saturating_duration_since(last).as_secs());
@@ -305,5 +360,24 @@ mod tests {
         assert_eq!(t.sample(Instant::now() + GRACE, false).sessions.len(), 1);
         drop(input);
         assert!(t.sample(Instant::now(), true).finished.is_empty());
+    }
+
+    #[test]
+    fn contact_window_decays_without_inventing_playback() {
+        let mut t = Tracker::default();
+        let peer = "192.168.0.11".parse().unwrap();
+        t.seen(peer, "Connected", Some("main"));
+        t.seen(peer, "Checking streams", None);
+        let now = Instant::now();
+        assert_eq!(t.sample(now, false).manifests["main"], 0);
+        for i in 1..70 {
+            t.sample(now + Duration::from_secs(i), false);
+        }
+        let idle = t.sample(now + Duration::from_secs(70), false);
+        assert_eq!(idle.peers[&peer].stage, "Idle");
+        assert_eq!(idle.peers[&peer].rates.len(), 60);
+        assert!(idle.sessions.is_empty() && idle.finished.is_empty());
+        let after = t.sample(now + DEVICE_WINDOW, false);
+        assert!(after.manifests.is_empty() && after.devices.is_empty() && after.peers.is_empty());
     }
 }

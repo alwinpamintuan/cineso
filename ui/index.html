@@ -14,10 +14,17 @@
   </head>
   <body>
     <aside>
-      <div class="brand"><!--MARK-->Cineso</div>
+      <div class="brand"><!--MARK--><span>Cineso</span></div>
+      <div id="railToggle"></div>
       <nav aria-label="Cineso"></nav>
-      <div id="server"></div>
     </aside>
+    <div id="titlebar">
+      <div id="dragArea" aria-label="Cineso"></div>
+      <div id="utility"></div>
+      <div id="server"></div>
+      <div class="caption"><button data-do="window:min" aria-label="Minimize">&#xE921;</button><button data-do="window:max" aria-label="Maximize or restore">&#xE922;</button><button data-do="window:close" aria-label="Close to tray">&#xE8BB;</button></div>
+    </div>
+    <div class="edges" aria-hidden="true"><i data-resize="n"></i><i data-resize="s"></i><i data-resize="e"></i><i data-resize="w"></i><i data-resize="nw"></i><i data-resize="sw"></i><i data-resize="ne"></i><i data-resize="se"></i></div>
     <main>
       <div id="alert" role="alert"></div>
       <header></header>
@@ -35,6 +42,7 @@
         <button class="primary" id="confirm" data-do="confirm">Continue</button>
       </footer>
     </dialog>
+    <dialog id="sheet" aria-labelledby="sheetHeading"></dialog>
     <dialog id="collectionDialog" aria-labelledby="setHeading"></dialog>
     <dialog id="studio" aria-labelledby="studioTitle"></dialog>
     <script>

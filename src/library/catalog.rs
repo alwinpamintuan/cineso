@@ -139,6 +139,12 @@ fn compact(mut data: Value, mut ids: Vec<String>) -> Result<Value> {
     ids.retain(|i| valid(i));
     ids.sort();
     ids.dedup();
+    if let Some(extra) = data.get_mut("app_extras").and_then(Value::as_object_mut) {
+        extra.retain(|key, _| key == "cast");
+        if let Some(people) = extra.get_mut("cast").and_then(Value::as_array_mut) {
+            people.truncate(32);
+        }
+    }
     data["_ids"] = json!(ids);
     data.as_object_mut()
         .unwrap()
@@ -154,6 +160,8 @@ const FIELDS: &[&str] = &[
     "description",
     "genres",
     "cast",
+    "app_extras",
+    "trailers",
     "director",
     "status",
     "ageRating",
@@ -231,7 +239,8 @@ pub fn restore(db: &Connection, old: &Path, movie: &mut Movie) -> Result<bool> {
     if let Some((stamp, s)) = entry {
         let v = serde_json::from_str(&s)?;
         apply(movie, &v);
-        return Ok(now() - stamp > if movie.ids.is_empty() { 21600 } else { 604800 });
+        return Ok((!movie.ids.is_empty() && v.get("_credits").is_none())
+            || now() - stamp > if movie.ids.is_empty() { 21600 } else { 604800 });
     }
     if movie.kind() == "series" {
         return Ok(true);
@@ -243,9 +252,11 @@ pub fn restore(db: &Connection, old: &Path, movie: &mut Movie) -> Result<bool> {
     );
     let file = old.join(format!("{}.json", digest(&previous)));
     if let Ok(bytes) = fs::read(file)
-        && let Ok(v) = serde_json::from_slice::<Value>(&bytes)
+        && let Ok(mut v) = serde_json::from_slice::<Value>(&bytes)
         && v["_ids"].is_array()
     {
+        // Honor the original migration cache period before the first network refresh.
+        v["_credits"] = json!(false);
         save(db, &key, &v)?;
         apply(movie, &v);
         return Ok(false);
@@ -269,7 +280,8 @@ pub fn update(db: &Connection, client: &Client, movie: &mut Movie) -> Result<()>
     let Some((t, y)) = &movie.query else {
         return Ok(());
     };
-    let v = fetch(client, t, y, movie.kind())?;
+    let mut v = fetch(client, t, y, movie.kind())?;
+    v["_credits"] = json!(true);
     if !movie.ids.is_empty() && v["_ids"].is_null() {
         return Ok(());
     }

@@ -74,7 +74,7 @@ function personalLinks() {
     <div class="panel">${paths
       .map((p, i) => {
         const s = state.config.sources[p];
-        return `<div class="setting">${icon("lock")}<div><h3>${esc(leaf(p))}</h3><p>${esc(p)}</p></div>${s.share ? ib("resetPrivate:" + i, "refresh", "Reset this link", "quiet" + (state.sharing ? " dormant" : "")) + btn("personalCopy:" + i, "Copy link", "copy", "", !state.sharing) : "<small>Only on this PC</small>"}</div>`;
+        return `<div class="setting">${icon("lock")}<div><h3>${esc(leaf(p))}</h3><p>${esc(p)}</p></div>${s.share ? ib("resetPrivate:" + i, "refresh", "Reset this link", "quiet" + (state.sharing ? " dormant" : "")) + btn("qr:" + i, "QR", "qr", "quiet", !state.sharing) + btn("personalCopy:" + i, "Copy link", "copy", "", !state.sharing) : "<small>Only on this PC</small>"}</div>`;
       })
       .join("")}</div>`;
 }
@@ -250,6 +250,11 @@ function memoryAction(a, b) {
     memoryYear = "";
     memoryID = memoryParent = "";
   } else if (a === "moment") {
+    if (page === "home") {
+      page = "memories";
+      memoryID = memoryParent = memoryPath = "";
+      memoryTab = "timeline";
+    }
     if (!memoryID) memoryScroll = $("main").scrollTop;
     memoryParent = memoryID;
     memoryID = id;

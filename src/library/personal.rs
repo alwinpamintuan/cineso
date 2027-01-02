@@ -26,6 +26,7 @@ pub struct Note {
     pub favorite: bool,
     pub cover: String,
     pub background: String,
+    pub logo: String,
     pub year: String,
 }
 pub fn date(raw: &str) -> Option<String> {
@@ -65,7 +66,7 @@ impl Note {
             self.year.is_empty() || (self.year.len() == 4 && self.year.parse::<u16>().is_ok()),
             "Choose a four-digit year."
         );
-        for key in [&self.cover, &self.background] {
+        for key in [&self.cover, &self.background, &self.logo] {
             ensure!(
                 key.is_empty() || key.strip_prefix("art:").is_some_and(artwork::valid),
                 "Choose a local cover."
@@ -100,6 +101,7 @@ impl Note {
             ("group", &self.group),
             ("poster", &self.cover),
             ("background", &self.background),
+            ("logo", &self.logo),
             ("releaseInfo", &self.year),
         ] {
             if !text.is_empty() {
